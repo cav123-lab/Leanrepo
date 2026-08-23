@@ -28,23 +28,35 @@ could absorb each refutation by narrowing its own witness, and stayed formally
 repairable while remaining false. Removing that existential, which the proof of
 Jordan's lemma made possible, is what turned it into a theorem.
 
-A sixth defect appeared only after the last axiom fell, and is of a different
-kind. The linear-solver application named an axiom in its \lean{\#print axioms}
-trace, and that trace was accurate; but the statement did not require the axiom,
-because the approximation hypothesis was discarded in the proof and the
-polynomial was existentially quantified in the conclusion. The theorem was
-satisfied by the zero polynomial, and we prove that it is, axiom-free. An axiom
-trace is a lower bound on what a proof assumes and never an upper bound on what
-a statement claims --- a distinction that matters precisely because axiom traces
-are the instrument such artifacts are usually audited with, including by us.
+Two further defects appeared only after the last axiom fell, and both are of a
+different kind. The linear-solver application named an axiom in its
+\lean{\#print axioms} trace, and that trace was accurate; but the statement did
+not require the axiom, because the approximation hypothesis was discarded in the
+proof and the polynomial was existentially quantified in the conclusion. The
+theorem was satisfied by the zero polynomial, and we prove that it is,
+axiom-free. An axiom trace is a lower bound on what a proof assumes and never an
+upper bound on what a statement claims --- a distinction that matters precisely
+because axiom traces are the instrument such artifacts are usually audited with,
+including by us.
 
-We draw four transferable lessons: that an under-constrained type in
+Repairing that, and then discharging the two remaining application axioms,
+exposed the second. Both axioms' docstrings described sharp
+approximation-theory results with explicit degree bounds; neither formal
+statement asked for any bound at all, quantifying the degree
+bare-existentially. They are therefore Weierstrass claims, and elementary
+methods discharge them --- leaving the query counts, which the whole resource
+layer is built on, still unproved. Removing an assumption from a trust boundary
+is not the same as establishing what that assumption was written to provide.
+
+We draw five transferable lessons: that an under-constrained type in
 \emph{universal} position is a soundness risk whereas the same weakness in
 \emph{existential} position is a soundness \emph{concealer}; that a repair is an
 edit whose regression test must cover the consumers of the convention it changes;
 that a witness must be large enough for the distinction under test to be capable
-of failing; and that verifying an artifact's trust boundary requires attacking
-its statements, not only reading its traces. We further repair a gap in the
+of failing; that verifying an artifact's trust boundary requires attacking its
+statements, not only reading its traces; and that an axiom's docstring is not
+its statement, so the cheap proof should be attempted before the assumption is
+believed. We further repair a gap in the
 resource-estimation layer, where gate-count theorems counted an object with no
 proved relationship to the circuit being costed, and we contribute a general
 result on nonnegative real polynomials to \Mathlib{}. Throughout we are explicit

@@ -16,25 +16,42 @@ entries. Both were forced by refutations (\Cref{sec:inconsistency}); neither is
 cosmetic, and a reader wanting \QSVT{} for a non-Hermitian block encoding must
 first symmetrize, which costs an ancilla and is not formalized here.
 
-\paragraph{The linear-solver application still carries one axiom.}
-\lean{qsvt_matrix_inversion} depends on \lean{inverse_poly_exists}, the
-existence of a degree-$O(\kappa\log(\kappa/\epsilon))$ polynomial approximating
-$1/x$ on $[1/\kappa,1]$. This is a quantitative approximation-theory estimate
-(\textsc{gslw} Cor.~69, after Childs--Kothari--Somma) that \Mathlib{} does not
-have, and we did not attempt it.
+\paragraph{The degree bounds are not established.}
+\label{sec:degreegap}
+This is the sharpest limitation in the paper and it is easy to misread as a
+strength, so we state it directly.
 
-We flag that this axiom became load-bearing only recently. Until the repair of
-\Cref{sec:vacuity} the surrounding theorem did not require it, and we would have
-been reporting a dependency that was an artifact of our proof rather than a
-property of our claim.
+\lean{inverse_poly_exists} and \lean{jacobi_anger_poly} are now theorems, so no
+axiom remains on any correctness path. But the reason they were provable is that
+\emph{neither statement ever asked for a degree bound.} Both docstrings
+described sharp approximation-theory results --- the
+$O(\kappa\log(\kappa/\epsilon))$ bound of \textsc{gslw} Cor.~69 after
+Childs--Kothari--Somma, and the $O(t + \log(1/\epsilon)/\log\log(1/\epsilon))$
+Jacobi--Anger bound --- while the formal statements quantify $d$
+bare-existentially, tied to neither parameter. They are therefore Weierstrass
+claims, and Stone--Weierstrass discharges both.
 
-\paragraph{One axiom in the artifact has no consumer.}
-\lean{jacobi_anger_poly} states the polynomial approximation underlying
-Hamiltonian simulation, but no theorem in the development uses it: there is no
-simulation result to consume it. It is an axiom that buys nothing, and we report
-it rather than quietly deleting it because an axiom count is only meaningful if
-it distinguishes assumptions that are load-bearing from assumptions that are
-present. Ours contains one of each kind, and \Cref{app:artifact} says which.
+The consequence is that the query counts remain unproved. In
+\lean{ResourceEstimate}, the quantity \lean{inversionDegree} is a
+\emph{definition}, fixed to $\lceil \kappa \log_2(\kappa/\epsilon)\rceil$ with
+no proved relationship to the $d$ these theorems produce. The contrast the cost
+model draws --- degree additive in $t$ for simulation, multiplicative in
+$\kappa$ for inversion --- is likewise an assertion of that file rather than a
+consequence of anything proved here.
+
+This is the same defect as \Cref{sec:costmodel}'s gate counts, one level up: a
+quantity is computed for an object that has no proved connection to the object
+it is meant to describe. We found it only because discharging the axiom forced
+us to read the statement rather than the docstring.
+
+\paragraph{Hamiltonian simulation was assumed and unused.}
+Until recently \lean{jacobi_anger_poly} had \emph{no consumer at all}: there was
+no simulation theorem in the development, so the axiom sat in the count buying
+nothing. \lean{qsvt_hamiltonian_simulation} now consumes it, in the form of
+\Cref{sec:vacuity} --- its concluding clause constrains the circuit entry
+against $\cos(\lambda t)$ and mentions no polynomial. We record the history
+because an axiom count is only meaningful if it distinguishes assumptions that
+are load-bearing from assumptions that are merely present.
 
 \paragraph{Corrections to our own earlier estimates.}
 We were wrong three times about this axiom's difficulty, each time in a way that
@@ -77,11 +94,11 @@ is mechanical, touches four modules, and must be done in a single pass --- but
 it is unfinished, not blocked.
 
 \paragraph{Cost-model axioms.}
-Six axioms survive in \lean{HHL-Lean} and seven in \lean{QSVT-Lean}, covering
-gate synthesis, Trotter error, surface-code overheads and the two polynomial
-approximations discussed above. All but \lean{inverse_poly_exists} are off the
-correctness path. They are nonetheless real assumptions, and any resource
-estimate derived from them inherits them.
+Six axioms survive in \lean{HHL-Lean} and five in \lean{QSVT-Lean}, covering
+gate synthesis, Trotter error, surface-code overheads and sparse block-encoding
+construction. All are off the correctness path. They are nonetheless real
+assumptions, and any resource estimate derived from them inherits them --- as
+does any resource estimate derived from the unproved degree bounds above.
 
 \paragraph{A deliberate \lean{sorry}.}
 \lean{QSVT-Lean/NegativeControl.lean} contains one \lean{sorry} on purpose: it

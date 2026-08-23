@@ -12,9 +12,9 @@ Library & Toolchain & Modules & Lines & Thms & Axioms \\
 \midrule
 \lean{HHL-Lean} & \Lean{} v4.15.0, \Mathlib{} v4.15.0 & 27 & 4{,}827 & 256 & 6 \\
 \lean{HHL-Port} & \Lean{} v4.31.0, Lean-QuantumAlg    & 16 & 2{,}245 &  86 & 0 \\
-\lean{QSVT-Lean} & \Lean{} v4.15.0, \Mathlib{} v4.15.0 & 38 & 8{,}174 & 394 & 7 \\
+\lean{QSVT-Lean} & \Lean{} v4.15.0, \Mathlib{} v4.15.0 & 39 & 8{,}479 & 410 & 5 \\
 \midrule
-Total & & 81 & 15{,}246 & 736 & 13 \\
+Total & & 82 & 15{,}551 & 752 & 11 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -31,29 +31,30 @@ Each builds with \lean{lake exe cache get} followed by \lean{lake build}. We
 recommend \lean{lake build --log-level=error}, which suppresses \Mathlib{}
 linter output that otherwise buries genuine errors.
 
-Of the thirteen axioms, exactly one is on a correctness path:
-\lean{inverse_poly_exists}, the approximation of $1/x$ underlying
-\lean{qsvt_matrix_inversion} (\Cref{sec:limitations}). The remaining twelve
-cover gate synthesis (\lean{qft_exact_synthesis}, \lean{cliffordT_synthesis}),
-Hamiltonian simulation error (\lean{trotter_error_bound}), surface-code overhead
-(\lean{logicalErrorRate} and two companions), sparse block-encoding
-construction, and \lean{jacobi_anger_poly}, which has no consumer at all.
-\lean{qubitization_lifting} and \lean{qsp_characterization} were both on this
-list in earlier versions of this paper; neither is an axiom now.
+None of the eleven axioms is on a correctness path. They cover gate synthesis
+(\lean{qft_exact_synthesis}, \lean{cliffordT_synthesis}), Hamiltonian simulation
+error (\lean{trotter_error_bound}), surface-code overhead
+(\lean{logicalErrorRate} and two companions), and sparse block-encoding
+construction. Four names were on this list in earlier versions of this paper and
+are now theorems: \lean{qubitization_lifting}, \lean{qsp_characterization},
+\lean{inverse_poly_exists} and \lean{jacobi_anger_poly}.
+
+We flag one thing this count does not mean. Discharging the last two removed
+them from the trust boundary without establishing the degree bounds their
+docstrings had described (\Cref{sec:degreegap}). An axiom count measures what is
+assumed, not whether what is proved is as strong as what was wanted.
 
 \subsection{Verifying the claims}
 
 Each library ships a \lean{Verify.lean} whose sole content is
 \lean{\#print axioms} invocations on the capstone theorems. Running it is the
 intended way to check this paper's central claims rather than taking our word:
-\lean{HHL_correct}, \lean{qsvt_theorem}, \lean{qsp_characterization},
-\lean{qubitization_lifting} and \lean{chebT_qsvt_realizable} should each report
-exactly \coreaxioms{}. If any \lean{[QSVT-AXIOM]} name reappears in those
-traces, the development has regressed to an earlier version.
-\lean{qsvt_matrix_inversion} is the one capstone that should \emph{not} report
-\coreaxioms{} alone: it must additionally carry \lean{inverse_poly_exists}, and
-its absence there would indicate the vacuity of \Cref{sec:vacuity} has been
-reintroduced.
+every capstone --- \lean{HHL_correct}, \lean{qsvt_theorem},
+\lean{qsp_characterization}, \lean{qubitization_lifting},
+\lean{chebT_qsvt_realizable}, \lean{qsvt_matrix_inversion} and
+\lean{qsvt_hamiltonian_simulation} --- should report exactly \coreaxioms{}. If
+any \lean{[QSVT-AXIOM]} name reappears in those traces, the development has
+regressed to an earlier version.
 
 We repeat the caution of \Cref{sec:vacuity} here, because this subsection is
 where a reader is most likely to over-read what the traces establish. A trace

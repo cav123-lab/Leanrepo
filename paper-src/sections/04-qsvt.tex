@@ -101,14 +101,20 @@ three hypotheses \lean{qsvt_theorem} needs, and returns the circuit. We prefer
 this to restating each application as its own axiom, which would have concealed
 how much is shared.
 
-The applications do not all inherit the same trust boundary, however, and the
-difference is instructive. \lean{algorithm_realizable} is axiom-free, because the
-polynomial arrives as a \emph{parameter}. \lean{qsvt_matrix_inversion} is not:
-it must assert the existence of a degree-$O(\kappa\log(\kappa/\epsilon))$
-approximation to $1/x$, which is \lean{inverse_poly_exists}, an
-approximation-theory statement \Mathlib{} lacks. \Cref{sec:vacuity} reports that
-this application was for some time \emph{vacuously} true --- the axiom appeared
-in its trace while the statement did not require it --- and how we found that.
+The applications now all share that trust boundary: matrix inversion
+(\lean{qsvt_matrix_inversion}) and Hamiltonian simulation
+(\lean{qsvt_hamiltonian_simulation}) are axiom-free too, the polynomial-existence
+statements each having become a theorem. Both go through one lemma at two
+parities --- approximate by Stone--Weierstrass, symmetrise to fix the parity,
+rescale to restore the unit bound --- with inversion at parity $1$ and simulation
+at parity $0$.
+
+Two caveats travel with that, and both are reported rather than buried.
+\Cref{sec:vacuity} describes how \lean{qsvt_matrix_inversion} was for some time
+\emph{vacuously} true, its axiom appearing in the trace while the statement did
+not require it. And \Cref{sec:degreegap} describes what discharging those
+axioms did \emph{not} buy: neither statement asked for a degree bound, so the
+query counts are still unproved.
 
 \subsection{Toward qubitization: Jordan's lemma}
 \label{sec:jordan}

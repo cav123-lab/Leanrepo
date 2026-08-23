@@ -7,10 +7,13 @@ the start, it was \emph{broken by the repair of the first}. Both are now
 theorems, so this section is a record of how they failed rather than a statement
 of what remains assumed.
 
-We then report a third failure of a different kind (\Cref{sec:vacuity}), found
-only after the axioms were discharged: a theorem that was true, carried an axiom
-in its trace, and asserted nothing. It is the one defect in this development
-that reading axiom traces could not have caught, because the trace was correct.
+We then report two further failures of a different kind, both found only after
+the axioms were discharged. The first (\Cref{sec:vacuity}) is a theorem that was
+true, carried an axiom in its trace, and asserted nothing. The second
+(\Cref{sec:degreegap}) is a pair of axioms whose docstrings promised degree
+bounds their statements never asked for. Neither is detectable by reading axiom
+traces --- in the first case because the trace was correct, in the second
+because the trace is identical whether the docstring is accurate or not.
 
 \subsection{The first: \lean{qsp_characterization}}
 
@@ -370,3 +373,25 @@ minutes --- far less than any of the five refutations. We recommend running it
 against every existentially quantified conclusion in an artifact, and we note
 that we did not think to do so until an axiom count of zero made us look at what
 the remaining axiom was actually for.
+
+\paragraph{An axiom's docstring is not its statement.}
+The fourth lesson says to audit statements rather than traces. This one is its
+mirror image, and we learned it by removing assumptions rather than by adding
+them. \lean{inverse_poly_exists} and \lean{jacobi_anger_poly} carried docstrings
+describing Childs--Kothari--Somma and Jacobi--Anger with their degree bounds;
+the statements underneath asked only that \emph{some} degree work. We had read
+those axioms for months as though they said what their prose said, and sized the
+work of discharging them accordingly --- as a serious approximation-theory
+project. Both fell to Stone--Weierstrass in an afternoon, which is the evidence
+that we had been reading the prose.
+
+The failure is not that the axioms were weak; a weak assumption is a virtue.
+It is that the weak assumption was labelled with the strong claim, so the
+resource layer downstream could cite the degree bound as though the axiom
+supplied it. Nothing in the trust boundary detects this: the trace is identical
+whether the docstring is accurate or aspirational.
+
+The check is the same adversarial move as before, applied at a different moment.
+Before assuming something, try to prove it the cheap way. If the cheap proof
+works, the statement was weaker than the name --- and the gap between them is
+exactly what the rest of the development will silently assume it has.
