@@ -1,0 +1,117 @@
+\section{Formalizing HHL}
+\label{sec:hhl}
+
+\subsection{The pipeline}
+
+\HHL{} solves $Ax = b$ for Hermitian $A$ by moving the problem into the
+eigenbasis. Phase estimation writes each eigenvalue $\lambda_j$ into a clock
+register; a controlled rotation writes $1/\lambda_j$ into the amplitude of an
+ancilla; post-selecting the ancilla on $\ket{1}$ keeps the branch carrying
+$\sum_j \beta_j \lambda_j^{-1} \ket{u_j}$, which is $x$ up to normalization;
+uncomputing phase estimation clears the clock.
+
+\Cref{fig:hhl} shows the pipeline annotated with the status of each stage in our
+development. We formalize it in two layers. \lean{HHL-Lean} is self-contained
+over \Mathlib{} and carries the correctness theorem. \lean{HHL-Port} rebuilds
+the same pipeline against Lean-QuantumAlg~\cite{LeanQuantumAlg}, an independent
+quantum library, both as a check that our definitions are not idiosyncratic and
+because doing so forced us to supply infrastructure that library lacked.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/hhl_circuit_diagram.pdf}
+  \caption{The \HHL{} pipeline as formalized. Green is proved, amber dashed is
+    an assumed hypothesis, red dotted is an axiom.}
+  \label{fig:hhl}
+\end{figure}
+
+\subsection{The correctness theorem}
+
+The capstone is \lean{HHL_correct}. It takes a bundle \lean{QPEData} carrying
+the system, its spectral decomposition and the register sizes, together with the
+non-singularity hypothesis that no eigenvalue vanishes:
+
+\begin{lstlisting}
+theorem HHL_correct (D : QPEData N)
+    (hlam : ∀ j, D.spectral.eigenvalue j ≠ 0) :
+    (∃ IQPE : Matrix (Fin (N * 2 ^ D.n * 2)) (Fin (N * 2 ^ D.n * 2)) ℂ,
+        IsUnitary IQPE ∧ applyGate IQPE D.psi6 = D.psi9)
+      ∧ D.psi9 = jointState D.normalizedSolution
+                  (basisEncode (0 : Fin (2 ^ D.n))) (ket 1)
+      ∧ D.toLSP.IsSolution D.toLSP.eigenSolution
+\end{lstlisting}
+
+Three conjuncts: a unitary exists carrying the post-selected state $\Psi_6$ to
+the final state $\Psi_9$; $\Psi_9$ factors as the normalized solution on the
+system register, $\ket{0}$ on the clock and $\ket{1}$ on the ancilla; and the
+eigenbasis expression really does solve the linear system.
+
+\begin{remark}[An honest reading of the second conjunct]
+\label{rem:rfl}
+The proof term is
+\lean{⟨inverseQPE_inverts D hlam, rfl, solution_eigenbasis D.toLSP hlam⟩}. The
+middle component is \lean{rfl}: $\Psi_9$ is \emph{defined} to be that product
+state, so on its own that conjunct is definitional and carries no independent
+content. The mathematical work sits in the other two --- that a unitary
+implements the uncomputation, and that the eigenbasis formula solves $Ax = b$.
+We point this out because it is exactly the kind of thing that reads as a
+theorem and is not one, and because our own audit only caught it on a second
+pass.
+\end{remark}
+
+\subsection{Scope: the exact-encoding hypothesis}
+\label{sec:henc}
+
+\lean{HHLData} carries a field \lean{henc} requiring every scaled eigenvalue
+$\tilde\lambda_j = 2^m \lambda_j t / 2\pi$ to be exactly representable as a
+clock integer. Under it, the inverse \QFT{} stage of phase estimation returns a
+single basis state and the subsequent rotation is conditioned on the true
+eigenvalue.
+
+This is a real restriction and we prefer to state it plainly. Drop \lean{henc}
+and three things change at once: the inverse \QFT{} output is only
+\emph{peaked} at $\tilde\lambda_j$, so $\Psi_6$ gains a sum over measurement
+outcomes; the ancilla rotation is conditioned on the measured integer $k$ and
+therefore carries amplitude $1/k$ rather than $1/\lambda_j$; and the conclusion
+weakens from an equation to a bound $\lVert x/\lVert x\rVert - \mathrm{out}
+\rVert \le \varepsilon$. None of that analysis is covered here. What we prove is
+the exact case, cleanly.
+
+\subsection{Filling gaps in the substrate}
+
+Porting to Lean-QuantumAlg was more work than a translation because the target
+library had no route from a controlled-power ladder to the phase-estimation
+state. We supplied it. \lean{HHLPort.Ladder} introduces clock-block-diagonal
+operators \lean{blockOp} together with the single index-bookkeeping lemma
+\lean{blockOp_mul} on which the rest rests, and proves
+
+\begin{lstlisting}
+theorem ladder_produces_phaseState (U : Gate (Qubits n)) (t : ℕ)
+    (u : PureState (Qubits n)) (phi : Real)
+    (hu : U.applyVec u = Complex.exp (2 * Real.pi * phi * Complex.I) • u) :
+    (ctrlPowOp U t).applyVec ((clockHadamard n t).applyVec (tensor (ket 0) u))
+      = StateVector.tensor (phaseState t phi) u
+\end{lstlisting}
+
+\lean{HHLPort.BitPerm} adds qubit addressing --- bit-permutation gates and the
+lemmas relating them to \lean{Fin} bit extraction --- which the library also
+lacked. Composing the ladder with the library's own exact phase-estimation
+result gives \lean{qpe_forward_exact}, discharging the forward direction of the
+pipeline hypothesis outright. \lean{HHL-Port} contains no axioms.
+
+\subsection{Trust boundary}
+
+\lean{HHL_correct} depends on \coreaxioms{} and nothing else. Six axioms survive
+elsewhere in \lean{HHL-Lean} --- \lean{qft_exact_synthesis},
+\lean{cliffordT_synthesis}, \lean{trotter_error_bound} and three surface-code
+facts --- and every one of them gates the \emph{cost} model rather than the
+correctness argument. We verified this by axiom trace rather than by reading
+imports, which matters: an axiom reachable through a definition is not visible
+in the import graph.
+
+One hypothesis remains open. \lean{hC} assumes a circuit carrying $\Psi_6$ to
+$\Psi_9$; after \lean{qpe_forward_exact} the phase-estimation content is gone
+from it, and what is left is the rotation's clock-conditioning together with
+post-selection. Closing it requires reordering the pipeline so the clock
+register comes first, since post-selection measures the first qubit. That is a
+mechanical change touching four modules and we have not yet made it.

@@ -1,0 +1,201 @@
+%% =====================================================================
+%%  Formal Verification of HHL and QSVT in Lean 4
+%%  Modular source: switch \documentclass to a conference style and
+%%  comment out sections in the "Extended material" block to cut to 15pp
+%%  without restructuring anything.
+%% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+%% Allow the figure PDFs (v1.7) to be included without a version warning.
+\ifdefined\pdfminorversion \pdfminorversion=7 \fi
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+%% Lets `_` be typed literally inside \lean{...} and other text-mode contexts.
+%% Lean identifiers run to 40+ characters. Without this they cannot break and
+%% run into the margin; `htt` permits hyphenation inside \texttt. It must load
+%% BEFORE `underscore`, which also defines \BreakableUnderscore.
+\usepackage[htt]{hyphenat}
+%% Both packages define \BreakableUnderscore. We want `underscore`'s version
+%% (literal `_` in \lean{...}) and `hyphenat`'s htt behaviour, so clear the
+%% name between the two loads rather than dropping either package.
+\let\BreakableUnderscore\relax
+\usepackage{underscore}
+\usepackage{amssymb}
+
+%% Lean identifiers are full of Unicode. lstlisting handles it via `literate`,
+%% but inline \lean{...} is plain \texttt, so declare the characters we use.
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\DeclareUnicodeCharacter{2022}{\ensuremath{\bullet}}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{03B2}{\ensuremath{\beta}}
+\DeclareUnicodeCharacter{03B5}{\ensuremath{\varepsilon}}
+\DeclareUnicodeCharacter{03B8}{\ensuremath{\theta}}
+\DeclareUnicodeCharacter{03BA}{\ensuremath{\kappa}}
+\DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
+\DeclareUnicodeCharacter{03C3}{\ensuremath{\sigma}}
+\DeclareUnicodeCharacter{03C6}{\ensuremath{\varphi}}
+\DeclareUnicodeCharacter{03C8}{\ensuremath{\psi}}
+\DeclareUnicodeCharacter{03A0}{\ensuremath{\Pi}}
+\DeclareUnicodeCharacter{03A8}{\ensuremath{\Psi}}
+\DeclareUnicodeCharacter{211D}{\ensuremath{\mathbb{R}}}
+\DeclareUnicodeCharacter{2102}{\ensuremath{\mathbb{C}}}
+\DeclareUnicodeCharacter{2115}{\ensuremath{\mathbb{N}}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+\DeclareUnicodeCharacter{21A6}{\ensuremath{\mapsto}}
+\DeclareUnicodeCharacter{2200}{\ensuremath{\forall}}
+\DeclareUnicodeCharacter{2203}{\ensuremath{\exists}}
+\DeclareUnicodeCharacter{2208}{\ensuremath{\in}}
+\DeclareUnicodeCharacter{2211}{\ensuremath{\sum}}
+\DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+\DeclareUnicodeCharacter{2227}{\ensuremath{\wedge}}
+\DeclareUnicodeCharacter{2228}{\ensuremath{\vee}}
+\DeclareUnicodeCharacter{27E8}{\ensuremath{\langle}}
+\DeclareUnicodeCharacter{27E9}{\ensuremath{\rangle}}
+\DeclareUnicodeCharacter{2297}{\ensuremath{\otimes}}
+\DeclareUnicodeCharacter{2020}{\ensuremath{\dagger}}
+\DeclareUnicodeCharacter{2218}{\ensuremath{\circ}}
+\DeclareUnicodeCharacter{00B7}{\ensuremath{\cdot}}
+\DeclareUnicodeCharacter{207B}{\ensuremath{^{-}}}
+\DeclareUnicodeCharacter{00B9}{\ensuremath{^{1}}}
+\DeclareUnicodeCharacter{2080}{\ensuremath{_{0}}}
+\DeclareUnicodeCharacter{2081}{\ensuremath{_{1}}}
+\DeclareUnicodeCharacter{2C7C}{\ensuremath{_{j}}}
+\DeclareUnicodeCharacter{1D50}{\ensuremath{^{m}}}
+\DeclareUnicodeCharacter{2261}{\ensuremath{\equiv}}
+\DeclareUnicodeCharacter{1D34}{\ensuremath{^{H}}}
+\DeclareUnicodeCharacter{1D40}{\ensuremath{^{T}}}
+\DeclareUnicodeCharacter{207F}{\ensuremath{^{n}}}
+\DeclareUnicodeCharacter{2082}{\ensuremath{_{2}}}
+\DeclareUnicodeCharacter{2083}{\ensuremath{_{3}}}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,nameinlink]{cleveref}
+
+%% ---- Lean listing style -------------------------------------------------
+\definecolor{leankw}{HTML}{7C4DFF}
+\definecolor{leancm}{HTML}{6A737D}
+\definecolor{leanbg}{HTML}{FAFAFC}
+\lstdefinelanguage{lean4}{
+  morekeywords={theorem,lemma,def,noncomputable,structure,inductive,axiom,
+    example,instance,variable,open,namespace,end,import,by,fun,match,with,
+    have,show,from,let,in,do,if,then,else,calc,where,deriving,class,abbrev},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  morestring=[b]",
+}
+\lstset{
+  language=lean4,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{leankw}\bfseries,
+  commentstyle=\color{leancm}\itshape,
+  backgroundcolor=\color{leanbg},
+  frame=leftline,
+  framesep=6pt,
+  rulecolor=\color{leankw!40},
+  columns=fullflexible,
+  breaklines=true,
+  showstringspaces=false,
+  keepspaces=true,
+  extendedchars=true,
+  inputencoding=utf8,
+  literate=
+    {→}{{$\rightarrow$}}1 {←}{{$\leftarrow$}}1 {↦}{{$\mapsto$}}1
+    {∀}{{$\forall$}}1 {∃}{{$\exists$}}1 {≤}{{$\leq$}}1 {≥}{{$\geq$}}1
+    {ℝ}{{$\mathbb{R}$}}1 {ℂ}{{$\mathbb{C}$}}1 {ℕ}{{$\mathbb{N}$}}1
+    {λ}{{$\lambda$}}1 {φ}{{$\varphi$}}1 {ψ}{{$\psi$}}1 {σ}{{$\sigma$}}1
+    {α}{{$\alpha$}}1 {ε}{{$\varepsilon$}}1 {Π}{{$\Pi$}}1 {Ψ}{{$\Psi$}}1
+    {θ}{{$\theta$}}1 {β}{{$\beta$}}1 {μ}{{$\mu$}}1 {ν}{{$\nu$}}1
+    {κ}{{$\kappa$}}1
+    {⟨}{{$\langle$}}1 {⟩}{{$\rangle$}}1 {∘}{{$\circ$}}1 {⊗}{{$\otimes$}}1
+    {†}{{$\dagger$}}1 {≠}{{$\neq$}}1 {∑}{{$\sum$}}1 {∈}{{$\in$}}1
+    {·}{{$\cdot$}}1 {⁻¹}{{$^{-1}$}}1 {₀}{{$_0$}}1 {₁}{{$_1$}}1 {ⱼ}{{$_j$}}1
+    {∧}{{$\wedge$}}1 {∨}{{$\vee$}}1 {¬}{{$\neg$}}1 {≡}{{$\equiv$}}1
+    {×}{{$\times$}}1 {ᴴ}{{$^{H}$}}1 {ᵀ}{{$^{T}$}}1 {ⁿ}{{$^{n}$}}1
+    {ᵐ}{{$^{m}$}}1 {ᵗ}{{$^{t}$}}1 {∅}{{$\emptyset$}}1 {∣}{{$\mid$}}1
+    {≫}{{$\gg$}}1 {≪}{{$\ll$}}1 {∪}{{$\cup$}}1 {∩}{{$\cap$}}1
+    {⊆}{{$\subseteq$}}1 {∥}{{$\|$}}1 {√}{{$\sqrt{}$}}1 {∞}{{$\infty$}}1
+    {Σ}{{$\Sigma$}}1 {Δ}{{$\Delta$}}1 {δ}{{$\delta$}}1 {ω}{{$\omega$}}1
+    {⟪}{{$\langle\!\langle$}}2 {⟫}{{$\rangle\!\rangle$}}2
+    {∎}{{$\square$}}1 {⌊}{{$\lfloor$}}1 {⌋}{{$\rfloor$}}1
+    {•}{{$\bullet$}}1 {⬝}{{$\odot$}}1 {∙}{{$\bullet$}}1
+    {≃}{{$\simeq$}}1 {≅}{{$\cong$}}1 {⁺}{{$^{+}$}}1 {∂}{{$\partial$}}1
+    {₂}{{$_2$}}1 {₃}{{$_3$}}1 {ᵢ}{{$_i$}}1 {ₖ}{{$_k$}}1 {ₙ}{{$_n$}}1
+}
+
+%% ---- theorem environments ----------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+%% ---- macros -------------------------------------------------------------
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\Lean}{Lean~4}
+\newcommand{\HHL}{\textsc{HHL}}
+\newcommand{\QSVT}{\textsc{QSVT}}
+\newcommand{\QSP}{\textsc{QSP}}
+\newcommand{\Mathlib}{\textsc{Mathlib}}
+\newcommand{\coreaxioms}{\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}}
+\newcommand{\QFT}{\textsc{qft}}
+\providecommand{\ket}[1]{\lvert #1 \rangle}
+\providecommand{\bra}[1]{\langle #1 \rvert}
+
+\title{\bf Machine-Checked Formalization of the\\
+       HHL and QSVT Quantum Algorithms in Lean~4}
+%% Author order: confirm with coauthors before submission. Mathematics
+%% convention is alphabetical by surname; CS/physics convention is by
+%% contribution with the senior author last. These differ here.
+\author{%
+  Bo Zeng\thanks{Affiliation.} \and
+  Zeguan Wu\thanks{Affiliation.} \and
+  Cross Vargas\thanks{Affiliation.}%
+}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/00-abstract}
+\end{abstract}
+
+\input{sections/01-introduction}
+\input{sections/02-background}
+\input{sections/03-hhl}
+\input{sections/04-qsvt}
+\input{sections/05-inconsistency}
+\input{sections/06-costmodel}
+\input{sections/07-mathlib}
+
+%% ---- Extended material: cut this block for a 15-page venue -------------
+\input{sections/08-limitations}
+%% ------------------------------------------------------------------------
+
+\input{sections/09-related}
+\input{sections/10-conclusion}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\appendix
+\input{sections/A-artifact}
+
+\end{document}

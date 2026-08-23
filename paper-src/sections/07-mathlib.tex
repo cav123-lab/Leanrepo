@@ -1,0 +1,172 @@
+\section{A contribution to Mathlib}
+\label{sec:mathlib}
+
+\subsection{What discharging the QSP axiom required}
+
+The standard proof of the \QSP{} characterization completes a given polynomial
+$p$ to a partner $q$ with $|P(x)|^2 + (1-x^2)|Q(x)|^2 = 1$ on $[-1,1]$, then
+peels phases off by induction on the degree. Peeling is elementary. The
+completion is the hard half, and closing it required proving three things
+\Mathlib{} does not have. We report them here because each is independently
+useful, and because the one we expected to need turned out not to work.
+
+\Cref{fig:completion} is the assembled chain. Every arrow is a theorem; the
+figure exists because the route is not the textbook one and the reason each step
+is needed is easy to lose in prose.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  obj/.style  = {draw, rounded corners=2pt, align=center, font=\small,
+                 inner sep=4pt, minimum width=34mm, fill=leanbg},
+  note/.style = {font=\scriptsize\itshape, align=left, anchor=west,
+                 text width=45mm},
+  arr/.style  = {-{Stealth[length=5pt]}, semithick},
+  lbl/.style  = {font=\scriptsize\ttfamily, midway, anchor=east, xshift=-2pt}
+]
+\node[obj] (p) {$p$: $\deg \le d$, $|p|\le1$, parity $d$};
+\node[obj, below=8mm of p]  (R)  {$R = 1-p^2$};
+\node[obj, below=8mm of R]  (S)  {$S$, with $R = S(X^2)$};
+\node[obj, below=8mm of S]  (E)  {$\mathrm{evenLift}\,d\,S$};
+\node[obj, below=8mm of E]  (k)  {$k$};
+\node[obj, below=8mm of k]  (h)  {$h = k(X^2)$};
+\node[obj, below=8mm of h]  (AB) {$A,\;B$};
+\node[obj, below=8mm of AB] (PQ) {$P = p + iA$, \; $Q = B$};
+
+\draw[arr] (p)  -- node[lbl] {} (R);
+\draw[arr] (R)  -- node[lbl] {halve} (S);
+\draw[arr] (S)  -- node[lbl] {evenLift} (E);
+\draw[arr] (E)  -- node[lbl] {fejer\_riesz\_real} (k);
+\draw[arr] (k)  -- node[lbl] {expand 2} (h);
+\draw[arr] (h)  -- node[lbl] {chebA / chebB} (AB);
+\draw[arr] (AB) -- node[lbl] {} (PQ);
+
+\node[note] at ([xshift=4mm]R.east)
+  {even for \emph{any} $d$ --- the parity sign is squared away; $\ge 0$ on
+   $[-1,1]$ by $|p|\le1$};
+\node[note] at ([xshift=4mm]S.east)
+  {$\deg S \le d$; needs $R$'s odd coefficients to vanish};
+\node[note] at ([xshift=4mm]E.east)
+  {self-inversive, $\deg \le 2d$, and $\ge 0$ on the circle};
+\node[note] at ([xshift=4mm]k.east)
+  {$\deg k \le d$ and \textbf{real} --- the real refinement is what makes
+   $\operatorname{Re}P = p$ reachable};
+\node[note] at ([xshift=4mm]h.east)
+  {even, so $c_m \ne 0$ only when $m \equiv d \pmod 2$: this is where parity
+   comes from};
+\node[note] at ([xshift=4mm]AB.east)
+  {$A^2 + (1-X^2)B^2 = R$, with $\deg A \le d$, $\deg B < d$};
+\node[note] at ([xshift=4mm]PQ.east)
+  {a \lean{QSPPair}; \lean{qspCol_of_pair} peels $d+1$ phases off it};
+\end{tikzpicture}
+\caption{The completion chain, as proved. The textbook route replaces the middle
+four steps with a single appeal to Luk\'acs' theorem, which cannot supply the
+degree bound (\Cref{sec:deadend}). Passing through the circle instead makes both
+the degree and the parity fall out of the spectral factor: parity from $h$ being
+even, degree from $\deg k \le d$.}
+\label{fig:completion}
+\end{figure}
+
+\subsection{Nonnegative polynomials are sums of two squares}
+
+\begin{theorem}
+A real polynomial that is nonnegative on all of $\mathbb{R}$ is a sum of squares
+of real polynomials --- in fact of two.
+\end{theorem}
+
+This is classical, and \Mathlib{} had the notion \lean{IsSumSq} and various
+consequences, but not this characterization. We prove both directions:
+\lean{isSumSq_of_nonneg} and the equivalence \lean{isSumSq_iff_nonneg}.
+
+The argument runs by strong induction on the degree, extracting roots. A real
+root of a nonnegative polynomial must have even multiplicity, so the quotient by
+$(X-r)^2$ is again nonnegative and of smaller degree; a non-real root pairs with
+its conjugate to give a positive-definite quadratic factor, again leaving a
+nonnegative quotient. The base case is a constant. The two-square bound comes
+from the Brahmagupta--Fibonacci identity
+\[
+  (a^2+b^2)(c^2+d^2) = (ac-bd)^2 + (ad+bc)^2 ,
+\]
+which lets the product of two two-square representations be recombined into one,
+so the induction never accumulates more than two squares.
+
+The development is factored so the pieces are independently useful:
+\lean{RealImagPart} (real and imaginary parts of a polynomial with complex
+coefficients, and their evaluation at real points), \lean{SumSq} (the
+Brahmagupta identity and completed-square algebra), \lean{NonnegRoot} and
+\lean{NonnegQuotient} (the even-multiplicity and descent steps),
+\lean{PosQuad} (positive-definite quadratics), \lean{ExtractReal} and
+\lean{ExtractComplex} (the two extraction cases), and \lean{NonnegSumSq} (the
+assembled theorem). Every one of these has an axiom trace of exactly
+\coreaxioms{}.
+
+\subsection{Fej\'er--Riesz, and a real-coefficient refinement}
+
+\begin{theorem}[\lean{fejer_riesz}]
+A self-inversive $Q$ of degree $\le 2N$ whose value $Q(e^{i\theta})e^{-iN\theta}$
+is real and nonnegative for all $\theta$ factors as $Q = h \cdot
+\mathrm{reflAt}\,N\,h$ with $\deg h \le N$; equivalently
+$Q(e^{i\theta})e^{-iN\theta} = \lVert h(e^{i\theta})\rVert^2$.
+\end{theorem}
+
+The proof peels one root at a time using a uniform factor
+$\mathrm{pairFactor}\,\alpha = (X-\alpha)(1-\bar\alpha X)$, which divides $Q$ in
+both the on-circle and off-circle cases. Two supporting facts took most of the
+work: circle roots have even multiplicity, obtained by differentiating
+$\theta \mapsto Q(e^{i\theta})e^{-iN\theta}$ at a boundary minimum
+(\lean{CircleRoot}), and self-inversiveness is preserved by the quotient
+(\lean{selfInversive_quotient}).
+
+The application needs more than this. \QSP{} sets $P = p + iA$ and requires
+$\operatorname{Re} P = p$, so $A$ --- read off the factor --- must have
+\emph{real} coefficients, which plain Fej\'er--Riesz does not provide: the peel
+takes whatever root the fundamental theorem of algebra returns.
+\lean{fejer_riesz_real} supplies it, and needs no new machinery. If $\alpha$ is
+not real then $\bar\alpha \notin \{\alpha, 1/\bar\alpha\}$ --- the second because
+$\bar\alpha = 1/\bar\alpha$ forces $\bar\alpha = \pm1$, a fixed point of
+conjugation --- so $\bar\alpha$ survives the first peel and can be removed by a
+second. Two successive single peels accumulate
+$\mathrm{pairFactor}\,\alpha \cdot \mathrm{pairFactor}\,\bar\alpha$, which is
+real, and the quotient is real by cancellation.
+
+\subsection{Chebyshev degree and parity}
+
+Extracting $A$ and $B$ from the factor puts them in the Chebyshev bases,
+$A = \sum a_j T_{j-d}$ and $B = \sum a_j U_{j-d-1}$. \Mathlib{} defines both
+families, gives the recurrences, and proves the evaluation identities
+$T_n(\cos\theta) = \cos n\theta$ and $U_n(\cos\theta)\sin\theta =
+\sin(n{+}1)\theta$ --- but states \emph{no degree lemma and no parity lemma for
+either}. There is no \lean{natDegree_T}, and nothing about which coefficients
+vanish. Both are needed here: degree to fit \lean{QSPPair}, parity because it is
+the constraint the \QSP{} characterization cannot drop.
+
+We supply them (\lean{ChebyshevAux}), indexed by $\lvert n\rvert$ rather than by
+$n$. That phrasing is what keeps the extraction sum from splitting: the
+frequencies run over $j-d$ for $j \in [0,2d]$, so half the indices are negative,
+and \Mathlib{}'s evaluation identities hold at integer index. A
+$\mathbb{N}$-only statement would force pairing $m$ with $-m$ and recombining
+with addition formulas.
+
+\subsection{The route that does not work}
+\label{sec:deadend}
+
+We had long planned to complete $p$ via Luk\'acs' theorem~\cite{Lukacs1918}, the
+interval analogue: a real polynomial nonnegative on $[-1,1]$ is
+$A^2 + (1-x^2)B^2$. It cannot finish the job, and we established this in Lean
+rather than by inspection. \lean{isSumSqI_degree_underdetermined} exhibits $X^2$
+with two such representations whose $A$ differ in degree, because the leading
+terms cancel against the weight. Membership in the representation class
+therefore carries no degree information, while \lean{QSPPair} requires
+$\deg A \le d$. No further work on Luk\'acs would have supplied the bound.
+
+Three other routes were eliminated by argument rather than by effort. A
+combination-identity approach turned out to be circular. A factor-uniqueness
+approach is refuted by an explicit counterexample: $z - a$ and $1 - \bar a z$
+have the same modulus on the unit circle, so the factorization is not unique in
+the way the argument needs. A squaring trick yields a representation of $p^2$
+rather than of $p$.
+
+We also mis-stated one bridge lemma along the way, claiming that
+\lean{IsSumSq p} implies the interval version with witness $\langle a, 0\rangle$.
+That is false --- it drops the $b^2$ term --- and the source carries a comment
+recording the error rather than a silent correction.

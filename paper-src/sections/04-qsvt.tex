@@ -1,0 +1,315 @@
+\section{Formalizing QSVT}
+\label{sec:qsvt}
+
+\subsection{Three layers}
+
+\QSVT{} is best formalized as a stack. At the bottom, \emph{quantum signal
+processing} acts on a single number $x \in [-1,1]$ by interleaving a fixed
+$2 \times 2$ signal operator with tunable phase rotations. In the middle,
+\emph{qubitization} shows that a block encoding of a matrix $A$ decomposes into
+invariant two-dimensional subspaces, one per singular value, on each of which
+the circuit acts exactly as scalar \QSP{}. At the top, \QSVT{} applies a
+polynomial to every singular value at once. We formalize all three layers and
+are explicit about which joints are proved and which are assumed.
+
+\subsection{The QSP layer}
+
+The signal and phase operators are
+\begin{lstlisting}
+noncomputable def W (x : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
+  !![(x : ℂ), Complex.I * (sig x : ℂ); Complex.I * (sig x : ℂ), (x : ℂ)]
+
+noncomputable def phaseOp (φ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
+  !![Complex.exp (Complex.I * φ), 0; 0, Complex.exp (-(Complex.I * φ))]
+\end{lstlisting}
+with $\sigma(x) = \sqrt{1-x^2}$, and a phase list is folded into a sequence
+\begin{lstlisting}
+noncomputable def qspSequence (x : ℝ) : List ℝ → Matrix (Fin 2) (Fin 2) ℂ
+  | []        => 1
+  | [φ]       => phaseOp φ
+  | (φ :: φs) => phaseOp φ * W x * qspSequence x φs
+\end{lstlisting}
+whose top-left entry \lean{qspPoly φs x} is the realized polynomial. Note the
+asymmetry: a list of $d+1$ phases yields $d$ queries, the sequence begins and
+ends on a phase, and the singleton case is a phase with no query after it. That
+convention is not cosmetic --- getting it wrong is what produced the
+inconsistency of \Cref{sec:inconsistency}. \Cref{fig:qsvt} renders it.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/qsvt_circuit_diagram.pdf}
+  \caption{The \QSVT{} circuit as formalized, with the trust boundary of the
+    main theorem. Purple blocks are block-encoding queries, blue blocks are
+    projector-controlled phases.}
+  \label{fig:qsvt}
+\end{figure}
+
+Unitarity of both operators is proved outright; for \lean{W} it reduces to
+$x^2 + \sigma(x)^2 = 1$.
+
+\subsection{Chebyshev polynomials without the axiom}
+\label{sec:cheb}
+
+The realizability of Chebyshev polynomials is usually presented as a corollary
+of the general \QSP{} characterization. It does not need it, and we prove it
+directly. The signal operator satisfies its own characteristic equation: since
+$\operatorname{tr} W = 2x$ and $\det W = x^2 + \sigma(x)^2 = 1$,
+Cayley--Hamilton gives
+\[
+  W(x)^2 - 2x\,W(x) + I = 0 ,
+\]
+which \emph{is} the Chebyshev recurrence $T_{d+1} = 2x T_d - T_{d-1}$. So the
+all-zero phase list realizes $T_d$, and \lean{chebT_achievable} follows with no
+axiom dependency beyond the foundational three. This is a small result but a
+satisfying one: an identity that looks like circuit bookkeeping turns out to be
+the recurrence, and the formalization makes the coincidence unavoidable.
+
+\subsection{The main theorem and its trust boundary}
+
+\begin{lstlisting}
+theorem qsvt_theorem (d : ℕ) (p : ℝ → ℝ)
+    (hpoly : ∃ q : Polynomial ℝ, q.natDegree ≤ d ∧ ∀ x : ℝ, p x = q.eval x)
+    (hbound : ∀ x : ℝ, |x| ≤ 1 → |p x| ≤ 1)
+    (hparity : ∀ x : ℝ, p (-x) = (-1) ^ d * p x)
+    (α : ℝ) (A : Matrix (Fin n) (Fin n) ℂ)
+    (U : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ)
+    (hbe : IsBlockEncoding α A U) (hHerm : Uᴴ = U) :
+    ∃ φs : List ℝ, φs.length = d + 1 ∧
+      IsSVT p (flagBlock_isHermitian hHerm) (qsvtCircuit U φs)
+\end{lstlisting}
+
+The proof obtains the phase list from \lean{qsp_characterization} and the
+per-singular-vector action from \lean{qubitization_lifting}, then transports the
+scalar result along the lifting. Both are now \emph{theorems}
+(\Cref{sec:proof}, \Cref{sec:completion}), so \lean{qsvt_theorem} depends on no
+axiom beyond \coreaxioms{}. Earlier versions of this paper reported a trust
+boundary of one axiom here and stated the result conditionally, as \emph{\QSVT{}
+follows from \QSP{} completeness}; that hedge is no longer needed.
+
+We flag one narrowing. \lean{qsvt_theorem} carries a hypothesis
+$U^{H} = U$ that earlier versions did not, because without it the lifting is
+false (\Cref{sec:inconsistency}). This is Low--Chuang's qubitization hypothesis
+rather than a contrivance --- any block encoding can be made Hermitian with one
+ancilla --- but it is a restriction, and the theorem is about Hermitian
+block encodings.
+
+Every algorithm in \lean{Applications.lean} --- matrix inversion, Hamiltonian
+simulation, amplitude amplification --- is \lean{qsvt_theorem} instantiated at a
+different $p$. \lean{algorithm_realizable} makes this literal: it takes a
+\lean{QSVTAlgorithm} record, whose fields are exactly the polynomial and the
+three hypotheses \lean{qsvt_theorem} needs, and returns the circuit. We prefer
+this to restating each application as its own axiom, which would have concealed
+how much is shared.
+
+The applications do not all inherit the same trust boundary, however, and the
+difference is instructive. \lean{algorithm_realizable} is axiom-free, because the
+polynomial arrives as a \emph{parameter}. \lean{qsvt_matrix_inversion} is not:
+it must assert the existence of a degree-$O(\kappa\log(\kappa/\epsilon))$
+approximation to $1/x$, which is \lean{inverse_poly_exists}, an
+approximation-theory statement \Mathlib{} lacks. \Cref{sec:vacuity} reports that
+this application was for some time \emph{vacuously} true --- the axiom appeared
+in its trace while the statement did not require it --- and how we found that.
+
+\subsection{Toward qubitization: Jordan's lemma}
+\label{sec:jordan}
+
+\lean{qubitization_lifting} rests on Jordan's lemma --- that two orthogonal
+projectors decompose the space into mutually orthogonal invariant subspaces of
+dimension one or two. \Mathlib{} does not have it, but its algebraic core needs
+no spectral theory, and we prove that much outright.
+
+Everything follows from one identity. For projectors $\Pi_1, \Pi_2$,
+\[
+  \Pi_1\Pi_2\Pi_1 \;=\; (\Pi_2\Pi_1)^{H}(\Pi_2\Pi_1),
+\]
+since $\Pi_1^{H}\Pi_2^{H}\Pi_2\Pi_1 = \Pi_1\Pi_2^2\Pi_1$ and $\Pi_2$ is
+idempotent. That single line is \lean{jordanOp_eq_conj}, and it delivers both
+Hermitian-ness and positive semidefiniteness with no inner products and no
+eigenvalues.
+
+The blocks then close up. If $v$ lies in the range of $\Pi_1$ and is an
+eigenvector of $\Pi_1\Pi_2\Pi_1$ with eigenvalue $\lambda$, then $\Pi_1 v = v$,
+$\Pi_2(\Pi_2 v) = \Pi_2 v$ by idempotence, and --- the load-bearing step,
+\lean{proj_apply_eigen} --- $\Pi_1(\Pi_2 v) = \lambda v$. All three land in
+$\operatorname{span}\{v, \Pi_2 v\}$, so that subspace is invariant under both
+projectors. This is \lean{block_invariant}, and it is the geometric content of
+Jordan's lemma for a single eigenvector.
+
+The assembly then goes through on \Mathlib{}'s spectral theorem, which does
+supply an orthonormal eigenbasis for Hermitian matrices. Two steps we had
+budgeted as expensive were not. Restricting to the range of $\Pi_1$ is
+unnecessary: applying $\Pi_1$ to the eigenvector equation gives
+$\lambda\,\Pi_1 v = \lambda v$, so a nonzero eigenvalue already forces
+$\Pi_1 v = v$ (\lean{proj_fixes_eigenvector}). And spanning needs no dimension
+count --- every vector expands in the eigenbasis and each eigenvector lies in its
+own block. The result is \lean{jordan_decomposition}: an orthogonal family of
+subspaces, each spanned by at most two vectors, each invariant under both
+projectors, together spanning. \Mathlib{} has no Jordan's lemma; this is a
+self-contained proof of it, at roughly 200 lines, with no axioms beyond
+\coreaxioms{}.
+
+\subsection{The bridge, and what it revealed}
+\label{sec:bridge}
+
+Jordan's lemma, once proved, sat in the source tree referencing nothing and
+referenced by nothing --- structurally the same defect this paper documents in
+the cost model (\Cref{sec:costmodel}), a true theorem with no proved link to the
+thing it is supposed to support. \Mathlib{} has no notion of singular value
+either, so we defined one. The definition is more elementary than the folklore
+suggests: singular values \emph{are}
+\begin{lstlisting}
+noncomputable def singularValues (A : Matrix (Fin n) (Fin n) ℂ) (j : Fin n) : ℝ :=
+  Real.sqrt ((Matrix.isHermitian_transpose_mul_self A).eigenvalues j)
+\end{lstlisting}
+so an \textsc{svd} is a \emph{consequence} of the spectral theorem, not a
+prerequisite for talking about $\sigma_j$. We had budgeted building \textsc{svd}
+as the blocking cost and were simply wrong about that. Unitarity of the encoding
+gives $B^{H}B + C^{H}C = I$, hence $I - B^{H}B \succeq 0$, hence
+$\sigma_j(A/\alpha) \in [0,1]$ --- proved, no axioms.
+
+The bridge itself is then short. Qubitization concerns the flag projector $\Pi$
+and its pullback $Q = U^{H}\Pi U$; the outer $\Pi$s of the Jordan operator merely
+select the flag-$0$ block, the inner one kills the flag-$1$ half of the sum, and
+what survives is exactly the Gram matrix:
+\[
+  \bigl(\Pi \, U^{H}\Pi U \, \Pi\bigr)_{(0,i),(0,j)} \;=\; (B^{H}B)_{ij},
+  \qquad B = A/\alpha ,
+\]
+which is \lean{jordanOp_pullback_eq_gram}. Off that block the operator vanishes
+(\lean{jordanOp_flagProj_eq_zero}), so it is determined completely, and its
+eigenvalues on the encoded sector are the $\sigma_j^2$. Jordan's principal angles
+are the singular angles, in code rather than in prose.
+
+\begin{remark}[The bridge does not strengthen the axiom --- and shows why]
+\label{rem:sigma-not-singular}
+The obvious payoff would be to replace the existentially quantified
+\lean{σs} of \lean{qubitization_lifting} with the now-defined
+\lean{singularValues (flagBlock U)}. An axiom whose witness is \emph{defined}
+cannot absorb errors the way an existential one can, and absorbing errors is
+precisely what let this axiom be wrong repeatedly (\Cref{sec:inconsistency}).
+
+We attempted it, and the development refutes it. Take $n=1$, $A=-1$,
+$\alpha=1$, $U=-1$: Hermitian, so it satisfies the repaired axiom's hypothesis,
+and an exact block encoding. Then $B^{H}B = (1)$ and $\sigma_0 = +1$. But at
+$\varphi s = [0,0]$ the circuit is $\mathrm{diag}(-1,1)$, whose $(0,0)$ entry is
+$-1$. This is \lean{singularValues_cannot_replace_sigma}, a machine-checked
+negative result.
+
+The diagnosis is a basis mismatch, and it is the useful part. The quantity
+occupying the $\sigma$ slot is \emph{signed}; singular values are nonnegative by
+construction. So \lean{qubitization_lifting} as written could not consume the
+bridge no matter how much supporting theory was built beneath it.
+
+We record this because the negative result was the return on the investment.
+Proving Jordan's lemma did not discharge the axiom; connecting Jordan's lemma to
+the axiom's own vocabulary is what exposed that the axiom was phrased in the
+wrong vocabulary. Three earlier defects were found by attacking an axiom directly
+(\Cref{sec:inconsistency}); this one was found by building the machinery the
+axiom claims to be about and discovering the two do not meet.
+
+The sign is also the clue that resolves it. \lean{hHerm} forces the encoded block
+to be Hermitian, and a Hermitian block has a real \emph{signed} spectrum whose
+absolute values are its singular values --- so the defined quantity the axiom
+needs is $\lambda_j$, not $\sigma_j$. Acting on that exposed a fifth defect
+(\Cref{sec:mixture}), then produced a restatement in which the existential
+disappears entirely (\Cref{sec:restatement}), and then a proof
+(\Cref{sec:proof}).
+\end{remark}
+
+\subsection{Proving the lifting}
+\label{sec:proof}
+
+With the statement in the right basis, the proof is a two-dimensional
+computation carried out once per singular vector. Write $v = \ket{0}\!\otimes v_j$
+for the encoded-sector vector and
+\[
+  w_0 \;=\; \tfrac12\bigl(Uv - \lambda_j v\bigr),
+\]
+the part of $Uv$ orthogonal to $v$. Four facts make $\{v, w_0\}$ a frame:
+$\Pi v = v$, $\Pi w_0 = 0$, $\langle v, w_0\rangle = 0$, and
+$\lVert w_0 \rVert^2 = (1-\lambda_j^2)/4$. Crucially $w_0$ is \emph{also}
+$P_U v - \tfrac12(1+\lambda_j)v$, so $\operatorname{span}\{v, w_0\}$ is the
+Jordan block of $(\Pi, P_U)$ at $v$ --- we prove this
+(\lean{wvec_eq_plusProj_sub}) rather than assert it, so the construction is an
+instance of Jordan's lemma and not a parallel one.
+
+The frame is closed under both circuit factors. For $U$ this is almost free:
+$Uv = \lambda_j v + 2w_0$ is $w_0$'s definition rearranged, so no third
+direction can appear. The other column, $Uw_0 = \tfrac{1-\lambda_j^2}{2}v -
+\lambda_j w_0$, needs $U^2 = I$ to collapse $U(Uv)$ back to $v$. Applying
+$R_\Pi$, which is $+1$ on $v$ and $-1$ on $w_0$, gives the walk operator's
+action, and rescaling to $g = (2i/\sigma(\lambda_j))\,w_0$ puts it in exactly the
+form of the \QSP{} signal operator:
+\[
+  \mathrm{walkOp}\,U \cdot v = \lambda_j v + i\sigma(\lambda_j)\,g,
+  \qquad
+  \mathrm{walkOp}\,U \cdot g = i\sigma(\lambda_j)\,v + \lambda_j g,
+\]
+which is $W(\lambda_j)$ column by column. The factor $2/\sigma$ normalises and
+the factor $i$ is the conjugation by $\mathrm{diag}(1,i)$ that converts a real
+rotation into $W$; conjugation by a diagonal matrix fixes the $(0,0)$ entry,
+which is the only entry the conclusion reads. Meanwhile $\mathrm{projPhase}$ is
+diagonal in the frame --- $e^{i\varphi}$ on $v$, $e^{-i\varphi}$ on $g$ --- because
+$v$ is in the range of $\Pi$ and $g$ in its kernel. That is $\mathrm{phaseOp}$
+exactly.
+
+An induction on the phase list then shows that the circuit's action on $v$ is the
+first column of $\mathrm{qspSequence}$, and pairing against $v$ kills the $g$
+component and leaves the $(0,0)$ entry, which is $\mathrm{qspPoly}$ by
+definition. The induction has three cases matching \lean{qspSequence}'s exactly,
+so it is incidentally a regression on the phase-count convention of
+\Cref{sec:inconsistency}: if \lean{qsvtCircuit} reverts to one query per phase,
+the proof stops type-checking.
+
+The case $|\lambda_j| = 1$ is genuinely separate rather than a technicality. There
+$\sigma(\lambda_j) = 0$, so $w_0$ vanishes, the block collapses to one dimension,
+and $g$ --- which divides by $\sigma(\lambda_j)$ --- does not exist. It needs its
+own induction, using that $W(\pm 1)$ is diagonal so both recursions degenerate
+alike.
+
+\begin{remark}[Jordan's lemma is the framing, not the bottleneck]
+\label{rem:jordan-not-critical}
+The proof above uses one explicitly constructed block per eigenvector and the
+closure of that block under each circuit factor. It does not use the mutual
+orthogonality of distinct blocks, nor that they span --- which is to say it does
+not call \lean{jordan_decomposition}, and the expensive half of our Jordan
+development (\Cref{sec:jordan}) is not on the critical path.
+
+We report this because our own planning got it wrong. We had identified Jordan's
+lemma as the blocking prerequisite and budgeted accordingly; what actually
+blocked the axiom was that it was false, and what unblocked it was the change of
+projector pair, which is three lines. The Jordan work was not wasted --- it is a
+self-contained result \Mathlib{} lacks, it supplies the vocabulary the corrected
+statement is phrased in, and \lean{wvec_eq_plusProj_sub} ties the construction
+back to it --- but a reader deciding where to spend effort on a similar
+development should not conclude from this paper that the deep lemma is where the
+difficulty lives.
+\end{remark}
+
+\subsection{The characterization, and the route that did not work}
+\label{sec:completion}
+
+\lean{qsp_characterization} asserts that any real polynomial of degree $\le d$
+that is bounded by $1$ on $[-1,1]$ and has the right parity is realized by some
+phase list. The standard proof completes $p$ to a pair satisfying
+$|P|^2 + (1-x^2)|Q|^2 = 1$ and peels phases off inductively. Peeling is
+elementary and we proved it early (\lean{qspCol_of_pair}); the completion is the
+hard half, and it occupied us for most of this development.
+
+The textbook completion invokes Luk\'acs' theorem~\cite{Lukacs1918}, the
+interval analogue of Fej\'er--Riesz~\cite{Fejer1916}: a real polynomial
+nonnegative on $[-1,1]$ is $A^2 + (1-x^2)B^2$. We spent considerable effort on
+that route before establishing, in Lean, that \emph{it cannot finish the job as
+scoped}. The representation predicate carries no degree information:
+\lean{isSumSqI_degree_underdetermined} exhibits $X^2$ with two such
+representations whose $A$ differ in degree, because the leading terms cancel
+against the weight $1-x^2$. Since \lean{QSPPair} requires $\deg A \le d$ and
+$\deg B < d$, membership in the class is not enough, and no amount of further
+work on Luk\'acs would have supplied the missing bound.
+
+The route that does work goes through Fej\'er--Riesz on the circle, where degree
+and parity both fall out of the spectral factor rather than having to be
+recovered. \Cref{sec:mathlib} describes the construction. We record the dead end
+because the two statements look interchangeable in the literature, and the
+distinction --- a representation class versus a factorization --- is exactly what
+a formalization forces into the open.

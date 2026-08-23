@@ -1,0 +1,97 @@
+\section{Counting gates that belong to the circuit}
+\label{sec:costmodel}
+
+\subsection{A different kind of gap}
+
+Resource estimates are the reason anyone cares about these algorithms
+quantitatively, and they are also where formalizations are most likely to be
+decorative. Our own resource layer defined a gate list \lean{qsvtGates} and
+proved a theorem about its length. Both were correct. Neither meant anything:
+\lean{qsvtGates} appeared nowhere else in the development, and no theorem
+related it to \lean{qspSequence} or \lean{qsvtCircuit}. We were counting a
+syntactic object with no proved relationship to the circuit being costed.
+
+This is not a soundness bug --- nothing false was proved --- but it is a
+faithfulness bug, and it is invisible to exactly the audit that catches
+\Cref{sec:inconsistency}. An axiom trace will not flag it, because there is no
+axiom. The theorem is true. It is simply about the wrong thing.
+
+We had, embarrassingly, already identified this pattern in someone else's code.
+Lean-QuantumAlg's \lean{Circuit.abstract} produces a circuit whose associated
+matrix is the identity, so any cost theorem stated about it is vacuous in the
+same way; we recorded that observation in an earlier audit and then failed to
+apply it to our own resource files, because those audits read the proof files
+and took the cost files at their word.
+
+\subsection{The repair}
+
+The fix is to prove the counted object denotes the circuit. We introduce
+\lean{qspGates}, matching the corrected $d+1$ phase convention:
+\begin{lstlisting}
+noncomputable def qspGates {N : ℕ} (query : Gate N) (phase : ℝ → Gate N) :
+    List ℝ → Circuit N
+  | []        => []
+  | [φ]       => [phase φ]
+  | (φ :: φs) => phase φ :: query :: qspGates query phase φs
+\end{lstlisting}
+and prove that it denotes the \QSP{} sequence:
+\begin{lstlisting}
+theorem denote_qspGates {x : ℝ} (query : Gate 2) (phase : ℝ → Gate 2)
+    (hq : query.U = W x) (hp : ∀ φ, (phase φ).U = phaseOp φ) :
+    ∀ φs : List ℝ, denote (qspGates query phase φs) = qspSequence x φs
+\end{lstlisting}
+The statement takes the gates as parameters constrained only by their matrices,
+so it applies to any labelling scheme a resource model might use. With it, the
+count
+\begin{lstlisting}
+theorem qspGates_length {N : ℕ} (query : Gate N) (phase : ℝ → Gate N) :
+    ∀ φs : List ℝ, φs ≠ [] →
+      (qspGates query phase φs).length + 1 = 2 * φs.length
+\end{lstlisting}
+is a count \emph{of the circuit}. It is stated without truncated subtraction
+deliberately: $\mathbb{N}$-subtraction in \Lean{} is total, and $2k-1$ written
+naively would silently do the wrong thing at $k = 0$.
+
+The old \lean{qsvtGates} emitted one query too many --- it descended from the
+$d$-phase convention --- so the repair also corrects the resource estimate
+downward by one query. We added \lean{qspGates} alongside rather than replacing
+\lean{qsvtGates} so that nothing downstream broke in the same commit; retiring
+the old definition and re-deriving the published estimate from
+\lean{qspGates_length} remains open.
+
+\subsection{The same defect, one level up}
+\label{sec:buildgraph}
+
+While preparing this paper we found a second instance of the identical failure,
+and it was larger. Fourteen modules across the three libraries were present in
+the source tree but reachable from no import, so \lean{lake build} had never
+compiled them. Among them: \lean{NonnegSumSq}, carrying the \Mathlib{}
+contribution of \Cref{sec:mathlib}; \lean{GateSemantics}, carrying
+\lean{denote_qspGates} --- the repair described immediately above;
+\lean{Unsound}, the regression protecting against the inconsistency of
+\Cref{sec:inconsistency} returning; and \lean{QPEForward}, which
+\Cref{sec:hhl} credits with discharging the phase-estimation part of \lean{hC}.
+
+Each of these files had been compiled individually while it was being written.
+None was compiled by the build. The distinction matters exactly where it hurts:
+an artifact evaluator runs \lean{lake build}, and a regression test outside the
+build graph regresses nothing.
+
+The shape is the same as the \lean{qsvtGates} defect. There, a true theorem
+counted an object unconnected to the circuit. Here, true theorems sat
+unconnected to the thing that checks them. In both cases the artifact looks
+healthy --- everything that runs, passes --- because the broken edge is the one
+nobody thought to test. We now enumerate the module files and diff against the
+import closure; the check takes seconds and we would run it on any development
+before believing its claims. All fourteen have since been added to their library
+roots, and all compile.
+
+\subsection{What we take from this}
+
+Faithfulness bugs and soundness bugs need different instruments. The axiom trace
+is a complete answer to ``what does this rest on'' and no answer at all to ``is
+this about what I think it is about.'' For the latter we know of nothing better
+than requiring every quantitative claim to be connected, by a proved equality,
+to the object it quantifies --- and then checking that the connection theorem
+itself is not vacuous. A cost model with no denotation theorem should be read as
+decoration until proved otherwise.

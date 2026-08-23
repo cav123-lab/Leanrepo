@@ -1,0 +1,81 @@
+\section{Introduction}
+\label{sec:intro}
+
+Quantum algorithms are stated in a mixture of linear algebra, asymptotic
+analysis and circuit diagrams, and their correctness arguments routinely leave
+steps to the reader: an index convention here, a normalization there, a
+``similarly'' covering the inductive case. This is not a complaint about rigour
+so much as an observation about \emph{format}. The arguments are checkable, but
+nothing checks them.
+
+This paper reports what happens when two of the field's most-cited algorithms
+are pushed all the way through a proof assistant. We formalize, in \Lean{}
+against \Mathlib{}:
+
+\begin{itemize}
+  \item the \HHL{} algorithm for linear systems~\cite{HHL2009}, and
+  \item the Quantum Singular Value Transformation (\QSVT{})~\cite{GSLW2019},
+        together with the quantum signal processing (\QSP{}) layer it is built
+        on~\cite{LowChuang2017} and the qubitization construction that lifts
+        \QSP{} to matrices~\cite{LowChuang2019}.
+\end{itemize}
+
+These two were not chosen at random. \HHL{} is the canonical example of a
+quantum algorithm whose stated speedup is hedged by a long list of conditions
+--- Aaronson's ``read the fine print''~\cite{Aaronson2015} is about precisely
+this algorithm --- which makes it a good test of whether a formalization can
+keep its hypotheses honest. \QSVT{} is the opposite case: a unifying framework
+that subsumes search, simulation and linear systems, whose power comes from a
+single polynomial-realizability theorem that most presentations cite rather than
+prove. Between them they exercise both failure modes a formalization can have,
+namely assuming too much and proving too little.
+
+\paragraph{What we claim.}
+The primary contribution is the two formalizations themselves, described in
+\Cref{sec:hhl} and \Cref{sec:qsvt}. We state precisely what each proves. For
+\HHL{}, a correctness theorem whose only axiom dependencies are \Lean{}'s
+foundational \coreaxioms{} --- but which holds in an \emph{exact-encoding}
+regime we make explicit rather than bury. For \QSVT{}, a circuit that is proved
+unitary and proved to preserve block encodings, whose main theorem is an honest
+substitution over two named axioms that we do not pretend to have discharged.
+
+\paragraph{What came out of building them.}
+Both developments were written to be audited: every claim carries an
+\lean{\#print axioms} trace, and the trust boundary is a first-class artifact
+rather than an afterthought. That discipline produced three secondary results.
+
+First, and most consequentially, \emph{both} of the \QSVT{} axioms were
+refutable. The \QSP{} characterization lemma promised, in its docstring, a
+statement about real polynomials of bounded degree; its formal statement
+quantified over arbitrary functions $\mathbb{R} \to \mathbb{R}$, and at $d = 0$
+the two come apart and \lean{False} follows. Repairing it required changing a
+convention --- and that change silently invalidated the qubitization axiom,
+which consumed the convention and was not updated. The second inconsistency
+therefore did not exist until we fixed the first. Two further rounds were needed
+before no refutation remained. \Cref{sec:inconsistency} gives both derivations,
+the repairs, and two transferable lessons: that an under-constrained type in
+\emph{universal} position is a soundness risk whereas the identical weakness in
+\emph{existential} position yields only a weak theorem, and that a soundness
+repair is an edit like any other, whose regression test must cover the consumers
+of what it changed. Both are cheap to check and both are what we would look for
+first in someone else's development.
+
+Second, the resource-estimation layer contained a gap of a different kind
+(\Cref{sec:costmodel}): gate-count theorems that counted a syntactic object with
+no proved relationship to the circuit whose cost they purported to describe.
+The counts were correct and meaningless. We repair this by proving the counted
+gate list denotes the \QSP{} sequence.
+
+Third, discharging part of the \QSP{} obligation required a general fact about
+nonnegative real polynomials that \Mathlib{} did not have. We prove it and
+contribute it upstream (\Cref{sec:mathlib}).
+
+\paragraph{What we do not claim.}
+We have not proved \QSVT{}. We have proved that \QSVT{} follows from two
+lemmas which, jointly, are the mathematical content of the theorem; both remain
+axioms, and \Cref{sec:limitations} is candid about the distance still to travel.
+Likewise the \HHL{} result covers the exact-encoding case, and the approximate
+analysis --- where phase estimation only concentrates near each eigenvalue and
+the conclusion becomes a bound rather than an equation --- is not covered. We
+regard stating these boundaries sharply as part of the contribution rather than
+a caveat on it.

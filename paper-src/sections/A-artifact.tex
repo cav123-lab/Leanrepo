@@ -1,0 +1,128 @@
+\section{Artifact}
+\label{app:artifact}
+
+\subsection{Contents and build}
+
+Three \Lean{} libraries, each a standalone Lake project:
+
+\begin{center}
+\begin{tabular}{llrrrr}
+\toprule
+Library & Toolchain & Modules & Lines & Thms & Axioms \\
+\midrule
+\lean{HHL-Lean} & \Lean{} v4.15.0, \Mathlib{} v4.15.0 & 27 & 4{,}827 & 256 & 6 \\
+\lean{HHL-Port} & \Lean{} v4.31.0, Lean-QuantumAlg    & 16 & 2{,}245 &  86 & 0 \\
+\lean{QSVT-Lean} & \Lean{} v4.15.0, \Mathlib{} v4.15.0 & 38 & 8{,}174 & 394 & 7 \\
+\midrule
+Total & & 81 & 15{,}246 & 736 & 13 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Counts are over modules reachable from each library root by \lean{import},
+which excludes \lean{Verify.lean} and the deliberate control described below;
+\emph{Thms} counts top-level \lean{theorem} and \lean{lemma} declarations, and
+\emph{Axioms} counts top-level \lean{axiom} declarations. We state the
+convention because the numbers are otherwise not reproducible: counting
+unreachable files as well would add twelve modules and roughly 1{,}300 lines to
+\lean{QSVT-Lean}, none of which the compiler checks as part of the library.
+
+Each builds with \lean{lake exe cache get} followed by \lean{lake build}. We
+recommend \lean{lake build --log-level=error}, which suppresses \Mathlib{}
+linter output that otherwise buries genuine errors.
+
+Of the thirteen axioms, exactly one is on a correctness path:
+\lean{inverse_poly_exists}, the approximation of $1/x$ underlying
+\lean{qsvt_matrix_inversion} (\Cref{sec:limitations}). The remaining twelve
+cover gate synthesis (\lean{qft_exact_synthesis}, \lean{cliffordT_synthesis}),
+Hamiltonian simulation error (\lean{trotter_error_bound}), surface-code overhead
+(\lean{logicalErrorRate} and two companions), sparse block-encoding
+construction, and \lean{jacobi_anger_poly}, which has no consumer at all.
+\lean{qubitization_lifting} and \lean{qsp_characterization} were both on this
+list in earlier versions of this paper; neither is an axiom now.
+
+\subsection{Verifying the claims}
+
+Each library ships a \lean{Verify.lean} whose sole content is
+\lean{\#print axioms} invocations on the capstone theorems. Running it is the
+intended way to check this paper's central claims rather than taking our word:
+\lean{HHL_correct}, \lean{qsvt_theorem}, \lean{qsp_characterization},
+\lean{qubitization_lifting} and \lean{chebT_qsvt_realizable} should each report
+exactly \coreaxioms{}. If any \lean{[QSVT-AXIOM]} name reappears in those
+traces, the development has regressed to an earlier version.
+\lean{qsvt_matrix_inversion} is the one capstone that should \emph{not} report
+\coreaxioms{} alone: it must additionally carry \lean{inverse_poly_exists}, and
+its absence there would indicate the vacuity of \Cref{sec:vacuity} has been
+reintroduced.
+
+We repeat the caution of \Cref{sec:vacuity} here, because this subsection is
+where a reader is most likely to over-read what the traces establish. A trace
+certifies what a proof used. It does not certify that the corresponding
+statement is strong enough to be worth proving, and in this artifact there was
+for some time a theorem whose trace named an axiom its statement did not need.
+Two regression theorems now pin that down: \lean{zero_poly_fails_inverse_approx}
+shows the repaired approximation clause excludes the degenerate witness, and
+\lean{weak_inversion_statement_needs_no_axiom} --- which reports \coreaxioms{},
+and is \emph{supposed} to --- preserves the old, vacuous conclusion as evidence
+that it was vacuous.
+
+Every result this paper describes as \emph{proved} reports exactly \coreaxioms{}
+in that trace, including the four that \Cref{sec:buildgraph} reports were
+outside the build graph until recently: \lean{denote_qspGates},
+\lean{qspGates_length}, \lean{isSumSq_of_nonneg} and \lean{isSumSq_iff_nonneg},
+together with the Jordan results \lean{jordanOp_eq_conj},
+\lean{jordanOp_herm}, \lean{jordanOp_posSemidef_witness},
+\lean{proj_apply_eigen}, \lean{block_invariant} and \lean{jordan_decomposition},
+the singular-value results \lean{singularValues_sq} and
+\lean{singularValues_mem_unitInterval_of_blockEncoding}, and the bridge
+\lean{jordanOp_pullback_eq_gram}. The two negative results,
+\lean{singularValues_cannot_replace_sigma} (\Cref{rem:sigma-not-singular}) and
+\lean{mixture_refutes_entrywise_lifting} (\Cref{sec:mixture}), likewise report
+exactly \coreaxioms{}: the refutations are proved, not assumed. So do
+\lean{flagBlock_isHermitian} and \lean{abs_eigenvalues_flagBlock_le_one}, the
+latter being a former \emph{hypothesis} of \lean{qubitization_lifting} that is
+now discharged. So do the results closing the last axiom: the Fej\'er--Riesz
+factorization \lean{fejer_riesz} and its real-coefficient refinement
+\lean{fejer_riesz_real}, the Chebyshev degree and parity lemmas
+\lean{natDegree_T_le}, \lean{degree_U_lt}, \lean{coeff_T_eq_zero} and
+\lean{coeff_U_eq_zero} that \Mathlib{} lacks, the even-part construction
+\lean{expand_halve}, and \lean{qsp_completion_proof} itself. The one remaining
+axiom-bearing capstone is \lean{qsvt_matrix_inversion}, which carries
+\lean{inverse_poly_exists} --- one axiom on the linear-solver path, and none
+elsewhere.
+
+\lean{QSVT-Lean/NegativeControl.lean} is a deliberate control containing one
+\lean{sorry}; it demonstrates that \Lean{} reports incomplete proofs rather than
+accepting them, and is outside every \lean{lean\_lib} root. It is the only
+\lean{sorry} in the artifact.
+
+\subsection{Autoformalization tool runs}
+\label{app:leanverify}
+
+The repository includes evaluation records for \lean{leanverify}, a tool we used
+to attempt automatic discharge of five quantum lemmas. All three runs used the
+same statement set, the same project and the same model.
+
+\begin{center}
+\begin{tabular}{llr}
+\toprule
+Run & Max attempts per statement & Verified \\
+\midrule
+A & 2 & 5 / 5 \\
+B & 8 & 5 / 5 \\
+C & 8 & 0 / 5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The statements were \lean{ry-unitary}, \lean{unitary-preserves-norm},
+\lean{exp-hermitian-unitary}, \lean{parseval-orthonormal-smul-sum} and
+\lean{uniform-superposition-normalized}. Raising the attempt budget from two to
+eight did not help: run~A succeeded with the smaller budget while run~C failed
+every statement with the larger one. Run-to-run nondeterminism dominates the
+attempt budget on this set.
+
+We report this rather than the best run because reporting the best run is how a
+tool acquires a success rate it cannot reproduce. The five statements are
+elementary --- unitarity of a rotation matrix, Parseval for a finite orthonormal
+family --- so the variance is not a function of difficulty at the margin.

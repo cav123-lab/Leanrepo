@@ -1,0 +1,31 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We set out to formalize \HHL{} and \QSVT{} in \Lean{}, and we have: roughly
+$10{,}200$ lines across three libraries, $482$ theorems and lemmas, with a
+correctness theorem for \HHL{} resting on nothing but \Lean{}'s three
+foundational axioms in the exact-encoding regime, and a \QSVT{} development whose
+circuit is proved unitary and block-encoding-preserving and whose remaining
+assumptions are two named, precisely stated axioms.
+
+The part we did not expect is how much of the value came from the auditing
+rather than from the proving. A formalization that merely compiles tells you
+little; the same development interrogated with \lean{\#print axioms}, with an
+eye to whether each universally quantified type is as tight as its docstring
+claims, told us that our central \QSP{} axiom was inconsistent and that our
+resource layer was counting an object unconnected to the circuit. Neither defect
+was visible from the fact that everything built. Both would have survived into a
+paper that reported only what was proved.
+
+If there is one transferable recommendation, it is the positional heuristic of
+\Cref{sec:lesson}: under-constrained types in universal position are soundness
+risks, the same weakness in existential position is not, and enumerating the
+axioms of a development to check that asymmetry costs minutes. The second
+recommendation is duller and equally load-bearing --- every quantitative claim
+should be tied by a proved equality to the object it counts, because an axiom
+trace cannot detect a true theorem about the wrong thing.
+
+The obvious next steps are to close \lean{hC} by reordering the pipeline, to
+retire the superseded gate-count definition, and to continue the Fej\'er--Riesz
+development toward discharging \lean{qsp_characterization} outright. We would
+rather state those as open than as forthcoming.

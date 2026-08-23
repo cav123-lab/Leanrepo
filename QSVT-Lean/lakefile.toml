@@ -1,0 +1,14 @@
+name = "QSVT"
+defaultTargets = ["QSVT"]
+
+# MerLean-style formalization of the Quantum Singular Value Transformation.
+# Built on Mathlib. Pin the Mathlib `rev` to the tag matching `lean-toolchain`
+# before building (e.g. `v4.15.0`), then run `lake exe cache get && lake build`.
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.15.0"
+
+[[lean_lib]]
+name = "QSVT"

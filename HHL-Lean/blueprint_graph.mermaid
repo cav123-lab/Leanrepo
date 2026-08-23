@@ -1,0 +1,81 @@
+graph TD
+  classDef axiom fill:#ffe0e0,stroke:#c0392b,stroke-width:2px;
+  classDef thm fill:#e8f0ff,stroke:#2c5fb0;
+  classDef def fill:#eef7ee,stroke:#3a8a3a;
+
+  Herm[Def Hermitian]:::def
+  Ket[Def ket/bra]:::def
+  Gate[Def quantum gate]:::def
+  Eig[Def eigenpair]:::def
+  Spec[Thm spectral decomposition]:::axiom
+  Had[Def Hadamard]:::def
+  Ctrl[Def controlled-U]:::axiom
+  RY[Def RY rotation]:::def
+  Enc[Def Hamiltonian encoding e^iAt]:::def
+  EncU[Lem e^iAt unitary]:::thm
+  Ueig[Thm U shares eigenvectors]:::axiom
+  DFT[Def DFT]:::def
+  QFT[Def QFT/IQFT]:::def
+  IQFTinv[Lem IQFT = QFT inverse]:::axiom
+
+  LSP[Def LSP]:::def
+  Ainv[Thm inverse in eigenbasis]:::thm
+  Bexp[Def b in eigenbasis]:::def
+  Xsol[Thm x = A inverse b]:::thm
+  Norm[Def normalization]:::def
+
+  Psi2[Def Psi2 clock superposition]:::def
+  Psi3[Def Psi3 controlled-U]:::axiom
+  QPE[Thm QPE encodes eigenvalue]:::axiom
+  Theta[Def theta c = 2 arcsin 1/c]:::def
+  Psi5[Thm Psi5 ancilla rotation]:::thm
+  Psi6[Def Psi6 post-selection]:::axiom
+  Unc[Thm uncomputation]:::axiom
+  Main[Thm HHL correctness MAIN]:::thm
+
+  Ex[Thm 4-qubit example]:::thm
+  Speed[Rem exponential speedup]:::thm
+
+  Herm --> Spec
+  Eig --> Spec
+  Gate --> Had
+  Gate --> Ctrl
+  Gate --> RY
+  Herm --> Enc
+  Enc --> EncU
+  EncU --> Ueig
+  Spec --> Ueig
+  DFT --> QFT
+  QFT --> IQFTinv
+
+  Herm --> LSP
+  Spec --> Ainv
+  LSP --> Ainv
+  Spec --> Bexp
+  Ainv --> Xsol
+  Bexp --> Xsol
+  Bexp --> Norm
+
+  LSP --> Psi2
+  Had --> Psi2
+  Psi2 --> Psi3
+  Ctrl --> Psi3
+  Enc --> Psi3
+  Psi3 --> QPE
+  QFT --> QPE
+  Ueig --> QPE
+  RY --> Theta
+  QPE --> Psi5
+  Theta --> Psi5
+  Psi5 --> Psi6
+  Psi6 --> Unc
+  IQFTinv --> Unc
+  Xsol --> Unc
+  Unc --> Main
+  Xsol --> Main
+  Norm --> Main
+
+  Main --> Ex
+  Xsol --> Ex
+  LSP --> Speed
+  Main --> Speed

@@ -1,0 +1,100 @@
+\section{Limitations}
+\label{sec:limitations}
+
+We separate what is genuinely open from what is merely unfinished, because the
+two carry different weight for a reader deciding how much to trust this work.
+
+\paragraph{QSVT is proved, but for Hermitian block encodings.}
+Earlier versions of this paper opened this section by stating that \QSVT{} was
+not fully proved, because \lean{qsp_characterization} was an axiom. It is now a
+theorem, and \lean{qsvt_theorem} depends on nothing beyond \coreaxioms{}.
+
+The limitation that remains is a narrowing of scope rather than a gap in the
+argument. The proved theorem requires $U^{H} = U$, and it speaks of matrix
+elements at eigenvectors of the encoded block rather than computational-basis
+entries. Both were forced by refutations (\Cref{sec:inconsistency}); neither is
+cosmetic, and a reader wanting \QSVT{} for a non-Hermitian block encoding must
+first symmetrize, which costs an ancilla and is not formalized here.
+
+\paragraph{The linear-solver application still carries one axiom.}
+\lean{qsvt_matrix_inversion} depends on \lean{inverse_poly_exists}, the
+existence of a degree-$O(\kappa\log(\kappa/\epsilon))$ polynomial approximating
+$1/x$ on $[1/\kappa,1]$. This is a quantitative approximation-theory estimate
+(\textsc{gslw} Cor.~69, after Childs--Kothari--Somma) that \Mathlib{} does not
+have, and we did not attempt it.
+
+We flag that this axiom became load-bearing only recently. Until the repair of
+\Cref{sec:vacuity} the surrounding theorem did not require it, and we would have
+been reporting a dependency that was an artifact of our proof rather than a
+property of our claim.
+
+\paragraph{One axiom in the artifact has no consumer.}
+\lean{jacobi_anger_poly} states the polynomial approximation underlying
+Hamiltonian simulation, but no theorem in the development uses it: there is no
+simulation result to consume it. It is an axiom that buys nothing, and we report
+it rather than quietly deleting it because an axiom count is only meaningful if
+it distinguishes assumptions that are load-bearing from assumptions that are
+present. Ours contains one of each kind, and \Cref{app:artifact} says which.
+
+\paragraph{Corrections to our own earlier estimates.}
+We were wrong three times about this axiom's difficulty, each time in a way that
+would have misled a reader planning similar work, so we record them.
+
+We claimed an \textsc{svd} was needed to discharge it. It was not:
+$\sigma_j := \sqrt{\lambda_j(A^{H}A)}$ needs only the spectral theorem, and an
+\textsc{svd} is a consequence rather than a prerequisite. We described the
+eigenbasis restatement as ``a different statement, not a stronger one''; having
+done it, it is stronger in the ways that matter --- the witness is determined
+rather than chosen, and one hypothesis became a theorem. And we identified
+Jordan's lemma as the blocking prerequisite and budgeted accordingly, when in
+fact the block-orthogonality and spanning half of it is not used by the proof
+(\Cref{rem:jordan-not-critical}); what blocked the axiom was that it was false,
+and what unblocked it was changing which pair of projectors to apply Jordan's
+lemma to.
+
+The pattern in all three is the same: we estimated the cost of proving a
+statement before establishing that the statement was true. The estimates were not
+merely imprecise, they were answering the wrong question.
+
+We also flag that our \Mathlib{} survey was against the pinned revision; a reader
+should re-check against current \Mathlib{} before relying on the absence claims
+for Jordan's lemma and singular values.
+
+\paragraph{HHL covers the exact-encoding case.}
+As set out in \Cref{sec:henc}, \lean{henc} requires each scaled eigenvalue to be
+exactly representable in the clock register. The approximate analysis --- where
+the conclusion weakens to an $\varepsilon$-bound and the rotation is conditioned
+on a measured integer rather than on the true eigenvalue --- is not covered. We
+judge relaxing it to be substantial rather than routine work, since it changes
+the shape of the final statement, not merely its proof.
+
+\paragraph{One hypothesis remains open in the port.}
+\lean{hC} assumes a circuit carrying $\Psi_6$ to $\Psi_9$. Phase estimation is
+no longer part of it after \lean{qpe_forward_exact}; what remains is the
+rotation's clock-conditioning and post-selection. Closing it requires reordering
+the pipeline clock-first, because post-selection measures the first qubit. This
+is mechanical, touches four modules, and must be done in a single pass --- but
+it is unfinished, not blocked.
+
+\paragraph{Cost-model axioms.}
+Six axioms survive in \lean{HHL-Lean} and seven in \lean{QSVT-Lean}, covering
+gate synthesis, Trotter error, surface-code overheads and the two polynomial
+approximations discussed above. All but \lean{inverse_poly_exists} are off the
+correctness path. They are nonetheless real assumptions, and any resource
+estimate derived from them inherits them.
+
+\paragraph{A deliberate \lean{sorry}.}
+\lean{QSVT-Lean/NegativeControl.lean} contains one \lean{sorry} on purpose: it
+is a control demonstrating that \Lean{} \emph{reports} an incomplete proof
+rather than silently accepting it. It lives outside every \lean{lean\_lib} root
+and never builds as part of the libraries. We mention it because a reviewer
+grepping for \lean{sorry} will find it, and we would rather explain it here than
+have it look like something we hoped would go unnoticed.
+
+\paragraph{Single-prover, single-library.}
+Both developments are \Lean{}-only. We have not cross-checked the statements
+against an independent formalization in another system, which would be the
+strongest available evidence that our definitions say what we think. The
+\lean{HHL-Port} rebuild against Lean-QuantumAlg is a partial substitute --- it
+shows the definitions survive contact with a differently designed library --- but
+it is not independence in the sense that matters most.

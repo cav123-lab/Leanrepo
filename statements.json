@@ -1,0 +1,320 @@
+{
+  "schema": "merlean.statements/v1",
+  "generated_by": "MerLean-style autoformalization pipeline (statement-extraction stage)",
+  "paper": {
+    "title": "A Step-by-Step HHL Algorithm Walkthrough to Enhance Understanding of Critical Quantum Computing Concepts",
+    "authors": ["Anika Zaman", "Hector Jose Morrell", "Hiu Yung Wong"],
+    "venue": "IEEE Access, vol. 3, 2022",
+    "arxiv": "2108.09004v4",
+    "target_library": "HHL"
+  },
+  "conventions": {
+    "endianness": "little-endian (rightmost qubit is LSB)",
+    "registers": ["b-register (n_b qubits)", "c-register / clock (n qubits)", "ancilla (1 qubit)"],
+    "N_b": "2^{n_b} = dimension of A",
+    "N": "2^n = clock resolution",
+    "axiom_policy": "Results requiring quantum-analytic machinery not yet in Mathlib (matrix-exponential spectral mapping, exact phase-estimation interference sums, QFT/IQFT unitarity at full generality, partial-measurement collapse) are declared as explicit axioms, transparently flagged, exactly as MerLean axiomatizes the Kunneth formula."
+  },
+  "statistics": {
+    "statements": 46,
+    "definitions": 26,
+    "theorems": 14,
+    "lemmas": 5,
+    "remarks": 1,
+    "axiom_introducing_statements": 9,
+    "axiom_rate": "19.6%",
+    "note": "9 statements are realized via an explicit axiom; a further 3 (Thm-Ainv-spectral, Thm-x-solution, Thm-HHL-correctness) are proved but transitively depend on those axioms.",
+    "axioms": [
+      "spectral_decomposition  (Hermitian.lean)  -- spectral theorem, outer-product form",
+      "bellState_entangled     (Basic.lean)      -- entanglement of the example Bell state",
+      "controlled_unitary      (Gates.lean)      -- unitarity of the controlled-U block form",
+      "exp_apply_eigvec        (Encoding.lean)   -- spectral mapping U|u> = e^{i lam t}|u>",
+      "rootOfUnity_orthogonality (Fourier.lean)  -- finite root-of-unity orthogonality => IQFT.QFT = 1",
+      "phaseKickback           (PhaseEstimation.lean) -- controlled-power phase accumulation",
+      "qpe_interference        (PhaseEstimation.lean) -- interference sum selects eigenvalue basis state",
+      "measureAncillaOne       (Algorithm.lean)  -- partial-measurement collapse + renormalization",
+      "inverseQPE_inverts      (Algorithm.lean)  -- uncomputation reverses QPE, disentangles registers"
+    ]
+  },
+  "statements": [
+    {
+      "id": "Def-Hermitian", "type": "definition", "name": "Hermitian matrix", "section": "V-1", "eq": "V.69",
+      "nl": "A complex square matrix A is Hermitian iff A = A^dagger = (A^T)^*, i.e. it equals its conjugate transpose.",
+      "dependencies": [], "lean_decls": ["Matrix.IsHermitian (re-export)"], "lean_file": "HHL/Hermitian.lean", "axiomatized": false,
+      "proof_sketch": "Direct re-use of Mathlib's Matrix.IsHermitian (A-conjTranspose = A)."
+    },
+    {
+      "id": "Def-Ket", "type": "definition", "name": "Ket and bra (Dirac notation)", "section": "V-2",
+      "nl": "A vector v is written |v> (ket); its dual is <v| (bra). In coordinates <v| is the conjugate transpose of |v>.",
+      "dependencies": [], "lean_decls": ["Ket", "Bra", "Ket.toBra"], "lean_file": "HHL/Basic.lean", "axiomatized": false,
+      "proof_sketch": "Ket n := EuclideanSpace C (Fin (2^n)); Bra as the dual via inner product / conjTranspose."
+    },
+    {
+      "id": "Def-Superposition", "type": "definition", "name": "Superposition", "section": "V-3",
+      "nl": "A superposition is a linear combination c1|1> + c0|0> of basis states with complex coefficients.",
+      "dependencies": ["Def-Ket"], "lean_decls": ["IsSuperposition"], "lean_file": "HHL/Basic.lean", "axiomatized": false,
+      "proof_sketch": "A state is a superposition when it is a C-linear combination of computational basis kets."
+    },
+    {
+      "id": "Def-Separable", "type": "definition", "name": "Separable vs entangled state", "section": "V-6", "eq": "V.74",
+      "nl": "A multi-qubit state is separable if it is a tensor (Kronecker) product of single-register states; otherwise it is entangled. Example: (|00>+|11>)/sqrt 2 is entangled.",
+      "dependencies": ["Def-Ket"], "lean_decls": ["IsSeparable", "IsEntangled", "bellState"], "lean_file": "HHL/Basic.lean", "axiomatized": true,
+      "axiom": "bellState_entangled",
+      "proof_sketch": "Separable := exists factorization as kroneckerProduct of two registers; entangled := not separable. The entanglement of the example Bell state (V.74) is recorded by axiom bellState_entangled (Schmidt-rank argument; no EuclideanSpace Schmidt API in Mathlib)."
+    },
+    {
+      "id": "Def-Gate", "type": "definition", "name": "Quantum gate (unitary)", "section": "V-4",
+      "nl": "A quantum gate on n qubits is a unitary matrix U (U^dagger U = I), the change-of-basis acting on the state vector.",
+      "dependencies": [], "lean_decls": ["QuantumGate", "QuantumGate.preserves_norm"], "lean_file": "HHL/Gates.lean", "axiomatized": false,
+      "proof_sketch": "QuantumGate n := unitaryGroup (Fin (2^n)) C; unitaries preserve the Euclidean norm."
+    },
+    {
+      "id": "Def-Hadamard", "type": "definition", "name": "Hadamard gate", "section": "V-5", "eq": "V.70",
+      "nl": "H = (1/sqrt 2) [[1,1],[1,-1]] creates an equal superposition; H|1> = (|0> - |1>)/sqrt 2.",
+      "dependencies": ["Def-Gate"], "lean_decls": ["hadamard", "hadamard_unitary", "hadamard_apply_one"], "lean_file": "HHL/Gates.lean", "axiomatized": false,
+      "proof_sketch": "Define the 2x2 matrix; unitarity by norm_num on entries; action on |1> by matrix-vector computation."
+    },
+    {
+      "id": "Def-PauliX", "type": "definition", "name": "Pauli-X (NOT) gate", "section": "III.E", "eq": "50",
+      "nl": "X = [[0,1],[1,0]] flips |0> <-> |1>; used in state preparation of the example.",
+      "dependencies": ["Def-Gate"], "lean_decls": ["pauliX", "pauliX_unitary", "pauliX_apply_zero"], "lean_file": "HHL/Gates.lean", "axiomatized": false,
+      "proof_sketch": "Standard 2x2 permutation matrix; unitary and self-inverse."
+    },
+    {
+      "id": "Def-Controlled", "type": "definition", "name": "Controlled-U operation", "section": "V-7", "eq": "40",
+      "nl": "For a unitary U0 with LSB control: C-U0 = I (x) |0><0| + U0 (x) |1><1|; identity on target when control is 0, U0 when control is 1.",
+      "dependencies": ["Def-Gate"], "lean_decls": ["controlled", "controlled_unitary"], "lean_file": "HHL/Gates.lean", "axiomatized": true,
+      "axiom": "controlled_unitary",
+      "proof_sketch": "Block-diagonal construction via Kronecker products with the rank-1 projectors |0><0|, |1><1|. Unitarity of the kronecker-of-projectors block form is recorded by axiom controlled_unitary (no packaged Mathlib lemma for this form)."
+    },
+    {
+      "id": "Def-RY", "type": "definition", "name": "RY(theta) rotation gate", "section": "III.C", "eq": "42",
+      "nl": "RY(theta) = [[cos(theta/2), -sin(theta/2)],[sin(theta/2), cos(theta/2)]].",
+      "dependencies": ["Def-Gate"], "lean_decls": ["ry", "ry_unitary"], "lean_file": "HHL/Rotation.lean", "axiomatized": false,
+      "proof_sketch": "Real rotation matrix; unitarity from sin^2+cos^2=1 via the half-angle entries."
+    },
+    {
+      "id": "Lem-RY-zero", "type": "lemma", "name": "Action of RY on |0>", "section": "III.C", "eq": "43",
+      "nl": "RY(theta)|0> = cos(theta/2)|0> + sin(theta/2)|1>.",
+      "dependencies": ["Def-RY"], "lean_decls": ["ry_apply_zero"], "lean_file": "HHL/Rotation.lean", "axiomatized": false,
+      "proof_sketch": "mulVec of RY with e_0; read off the column; simp/Fin.cases."
+    },
+    {
+      "id": "Def-Eigen", "type": "definition", "name": "Eigenvalue / eigenvector", "section": "V-8", "eq": "V.78",
+      "nl": "A v = lambda v with v != 0 defines eigenvector v and eigenvalue lambda of A.",
+      "dependencies": [], "lean_decls": ["HasEigenpair"], "lean_file": "HHL/Hermitian.lean", "axiomatized": false,
+      "proof_sketch": "HasEigenpair A lambda v := v != 0 and A.mulVec v = lambda . v."
+    },
+    {
+      "id": "Thm-Spectral", "type": "theorem", "name": "Spectral decomposition of A", "section": "V-8", "eq": "3",
+      "nl": "A Hermitian A decomposes as A = sum_i lambda_i |u_i><u_i| with real eigenvalues lambda_i and orthonormal eigenvectors u_i. Checking A|u_j> = lambda_j|u_j>.",
+      "dependencies": ["Def-Hermitian", "Def-Eigen"], "lean_decls": ["SpectralData", "spectral_decomposition", "SpectralData.apply_eigvec"], "lean_file": "HHL/Hermitian.lean", "axiomatized": true,
+      "axiom": "spectral_decomposition",
+      "proof_sketch": "Packaged from Mathlib's Matrix.IsHermitian.spectral_theorem; the orthonormal-eigenbasis + outer-product (rank-1 projector) reassembly at this exact form is exposed via axiom spectral_decomposition to avoid re-deriving the projector calculus."
+    },
+    {
+      "id": "Def-Encoding", "type": "definition", "name": "Encoding schemes", "section": "V-9", "eq": "V.80-V.82",
+      "nl": "Basis encoding (number -> basis state), amplitude encoding (vector components -> amplitudes), Hamiltonian encoding (matrix -> Hamiltonian of a unitary).",
+      "dependencies": ["Def-Ket"], "lean_decls": ["basisEncode", "amplitudeEncode", "amplitudeEncode_normalized"], "lean_file": "HHL/Encoding.lean", "axiomatized": false,
+      "proof_sketch": "basisEncode k := standard basis ket; amplitudeEncode v := v as a unit vector (requires norm v = 1)."
+    },
+    {
+      "id": "Def-Hamiltonian-Encoding", "type": "definition", "name": "Hamiltonian encoding U = e^{iAt}", "section": "V-9", "eq": "17",
+      "nl": "A Hermitian matrix A is encoded as the unitary U = exp(iAt) for evolution time t.",
+      "dependencies": ["Def-Hermitian"], "lean_decls": ["hamiltonianUnitary"], "lean_file": "HHL/Encoding.lean", "axiomatized": false,
+      "proof_sketch": "hamiltonianUnitary A t := Matrix.exp (Complex.I . t . A)."
+    },
+    {
+      "id": "Lem-Hamiltonian-Unitary", "type": "lemma", "name": "e^{iAt} is unitary for Hermitian A", "section": "V-9", "eq": "17",
+      "nl": "If A is Hermitian then U = exp(iAt) is unitary (eigenvalues of U are roots of unity e^{i lambda t}).",
+      "dependencies": ["Def-Hamiltonian-Encoding"], "lean_decls": ["hamiltonianUnitary_mem_unitaryGroup"], "lean_file": "HHL/Encoding.lean", "axiomatized": false,
+      "proof_sketch": "PROVED from Mathlib: (iAt)^dagger = -iAt (Hermitian + conj I), Matrix.exp_conjTranspose, and Matrix.exp_add_of_commute give exp(iAt)^dagger exp(iAt) = exp(0) = 1."
+    },
+    {
+      "id": "Thm-U-eigen", "type": "theorem", "name": "U shares eigenvectors with A", "section": "II.C", "eq": "18",
+      "nl": "If A|u_j> = lambda_j|u_j> then U|u_j> = e^{i lambda_j t}|u_j>; the phase of U's eigenvalue is proportional to lambda_j.",
+      "dependencies": ["Lem-Hamiltonian-Unitary", "Thm-Spectral"], "lean_decls": ["hamiltonianUnitary_apply_eigvec"], "lean_file": "HHL/Encoding.lean", "axiomatized": true,
+      "proof_sketch": "Spectral mapping theorem for matrix exponential (f(A)u = f(lambda)u); axiomatized as exp_apply_eigvec since Mathlib lacks the finite-dim spectral mapping for Matrix.exp."
+    },
+    {
+      "id": "Def-DFT", "type": "definition", "name": "Discrete Fourier transform", "section": "V-10", "eq": "V.83",
+      "nl": "DFT matrix Omega has entries omega^{-jk}/sqrt N with omega = e^{i2pi/N}, mapping X to Y = Omega X.",
+      "dependencies": [], "lean_decls": ["omega", "dftMatrix"], "lean_file": "HHL/Fourier.lean", "axiomatized": false,
+      "proof_sketch": "omega N := Complex.exp (2.pi.I/N); dftMatrix entries (1/sqrt N) . omega^{-(j.k)}."
+    },
+    {
+      "id": "Def-QFT", "type": "definition", "name": "QFT and IQFT matrices", "section": "V-11", "eq": "V.85,V.87",
+      "nl": "IQFT U_I has entries (1/sqrt N) omega^{-jk}; QFT U_Q has entries (1/sqrt N) omega^{+jk}. IQFT|k> = (1/sqrt N) sum_j omega^{-jk}|j>.",
+      "dependencies": ["Def-DFT"], "lean_decls": ["iqftMatrix", "qftMatrix", "iqft_apply_basis"], "lean_file": "HHL/Fourier.lean", "axiomatized": false,
+      "proof_sketch": "Matrix definitions; action on a basis ket is the corresponding column, a simp of mulVec with single_eq."
+    },
+    {
+      "id": "Lem-IQFT-inverse", "type": "lemma", "name": "IQFT is the inverse of QFT", "section": "V-11", "eq": "V.88",
+      "nl": "U_I U_Q = I, i.e. IQFT = QFT^{-1}; both are unitary.",
+      "dependencies": ["Def-QFT"], "lean_decls": ["iqft_mul_qft", "qft_unitary", "iqft_unitary"], "lean_file": "HHL/Fourier.lean", "axiomatized": true,
+      "proof_sketch": "Reduces to the geometric-sum root-of-unity orthogonality sum_k omega^{k(j-l)} = N delta_{jl}; the finite root-of-unity orthogonality at this index form is axiomatized as rootOfUnity_orthogonality."
+    },
+    {
+      "id": "Def-LSP", "type": "definition", "name": "Linear system problem (LSP)", "section": "II.A", "eq": "1,2",
+      "nl": "Given Hermitian A (N_b x N_b) and vector b, find x with A x = b, equivalently x = A^{-1} b (A assumed invertible/Hermitian).",
+      "dependencies": ["Def-Hermitian"], "lean_decls": ["LSP", "LSP.IsSolution"], "lean_file": "HHL/LinearSystem.lean", "axiomatized": false,
+      "proof_sketch": "structure LSP with A (Hermitian, invertible) and b; IsSolution x := A.mulVec x = b."
+    },
+    {
+      "id": "Thm-Ainv-spectral", "type": "theorem", "name": "Inverse in eigenbasis", "section": "II.A", "eq": "3-text",
+      "nl": "Since A is diagonal in its eigenbasis, A^{-1} = sum_i lambda_i^{-1} |u_i><u_i|.",
+      "dependencies": ["Thm-Spectral", "Def-LSP"], "lean_decls": ["inverse_spectral"], "lean_file": "HHL/LinearSystem.lean", "axiomatized": false, "axiom_dependent": true,
+      "proof_sketch": "PROVED from the SpectralData decomposition + diagonal inverse; transitively depends on the spectral_decomposition axiom (Thm-Spectral) but introduces none of its own."
+    },
+    {
+      "id": "Def-b-eigenbasis", "type": "definition", "name": "b expanded in eigenbasis", "section": "II.A", "eq": "4",
+      "nl": "|b> = sum_j b_j |u_j> with b_j = <u_j|b>.",
+      "dependencies": ["Thm-Spectral"], "lean_decls": ["bCoeff", "b_expansion"], "lean_file": "HHL/LinearSystem.lean", "axiomatized": false,
+      "proof_sketch": "bCoeff j := inner (u_j) b; expansion is completeness of the orthonormal eigenbasis."
+    },
+    {
+      "id": "Thm-x-solution", "type": "theorem", "name": "Solution in eigenbasis", "section": "II.A", "eq": "5",
+      "nl": "|x> = A^{-1}|b> = sum_j lambda_j^{-1} b_j |u_j>, using <u_i|u_j> = delta_ij.",
+      "dependencies": ["Thm-Ainv-spectral", "Def-b-eigenbasis"], "lean_decls": ["solution_eigenbasis"], "lean_file": "HHL/LinearSystem.lean", "axiomatized": false, "axiom_dependent": true,
+      "proof_sketch": "Apply inverse_spectral to b_expansion; orthonormality collapses the double sum. Transitively depends on the spectral axiom; introduces none."
+    },
+    {
+      "id": "Def-normalization", "type": "definition", "name": "Normalization conditions", "section": "II.A", "eq": "6,7",
+      "nl": "sum_j |b_j|^2 = 1 and sum_j |lambda_j^{-1} b_j|^2 = 1 (states are unit vectors).",
+      "dependencies": ["Def-b-eigenbasis"], "lean_decls": ["Normalized", "solution_normalized_iff"], "lean_file": "HHL/LinearSystem.lean", "axiomatized": false,
+      "proof_sketch": "Normalized v := norm v = 1; Parseval for the orthonormal eigenbasis."
+    },
+    {
+      "id": "Def-registers", "type": "definition", "name": "Register layout and initial state Psi0", "section": "II.B", "eq": "8",
+      "nl": "There are n_b + n + 1 qubits; Psi0 = |0..0>_b |0..0>_c |0>_a, the all-zero product state.",
+      "dependencies": ["Def-Ket"], "lean_decls": ["HHLRegisters", "psi0"], "lean_file": "HHL/Algorithm.lean", "axiomatized": false,
+      "proof_sketch": "psi0 := kron of all-zero basis kets of the three registers."
+    },
+    {
+      "id": "Def-Psi1", "type": "definition", "name": "State preparation Psi1", "section": "II.B", "eq": "10",
+      "nl": "Amplitude-encode b into the b-register: Psi1 = |b>_b |0..0>_c |0>_a.",
+      "dependencies": ["Def-registers", "Def-Encoding"], "lean_decls": ["psi1"], "lean_file": "HHL/Algorithm.lean", "axiomatized": false,
+      "proof_sketch": "Replace b-register all-zero by amplitudeEncode b."
+    },
+    {
+      "id": "Def-Psi2", "type": "definition", "name": "Clock superposition Psi2", "section": "II.C", "eq": "11,12",
+      "nl": "Apply I (x) H^{(x)n} (x) I; clock register becomes the uniform superposition (1/sqrt N) sum_k |k>.",
+      "dependencies": ["Def-Psi1", "Def-Hadamard"], "lean_decls": ["hadamardLayer", "psi2", "psi2_clock_uniform"], "lean_file": "HHL/PhaseEstimation.lean", "axiomatized": false,
+      "proof_sketch": "hadamardLayer := tensor of n Hadamards; uniform-superposition identity H^{(x)n}|0> = (1/sqrt N) sum_k|k>."
+    },
+    {
+      "id": "Def-Psi3", "type": "definition", "name": "Controlled-U stage Psi3", "section": "II.C", "eq": "13,14",
+      "nl": "Controlled powers U^{2^r} act; if U|b>=e^{2 pi i phi}|b>, the j-th clock qubit gains phase e^{2 pi i phi 2^j}, giving Psi3 with kth clock amplitude e^{2 pi i phi k}.",
+      "dependencies": ["Def-Psi2", "Def-Controlled", "Def-Hamiltonian-Encoding"], "lean_decls": ["controlledULayer", "psi3", "psi3_phase"], "lean_file": "HHL/PhaseEstimation.lean", "axiomatized": true,
+      "proof_sketch": "Phase-kickback identity for controlled powers; the accumulation e^{2 pi i phi k} over the clock register is axiomatized as phaseKickback."
+    },
+    {
+      "id": "Thm-QPE", "type": "theorem", "name": "Quantum phase estimation encodes eigenvalues", "section": "II.C", "eq": "15,16,19,21",
+      "nl": "After IQFT the clock register holds the (scaled) eigenvalue by basis encoding: Psi4 = sum_j b_j |u_j> |lambda~_j> |0>, with lambda~_j = N lambda_j t / 2pi; exact when lambda~_j is an integer.",
+      "dependencies": ["Def-Psi3", "Def-QFT", "Thm-U-eigen"], "lean_decls": ["lambdaTilde", "psi4", "qpe_encodes_eigenvalue"], "lean_file": "HHL/PhaseEstimation.lean", "axiomatized": true,
+      "proof_sketch": "Interference sum (1/N) sum_k e^{2 pi i k(phi - y/N)} = delta_{y, N phi} selects the basis state; axiomatized as qpe_interference (constructive/destructive interference identity)."
+    },
+    {
+      "id": "Def-thetac", "type": "definition", "name": "Eigenvalue-to-angle map theta(c)", "section": "III.C", "eq": "44",
+      "nl": "theta(c) = 2 arcsin(1/c), valid on the basis-encoded eigenvalues c = lambda~_j.",
+      "dependencies": ["Def-RY"], "lean_decls": ["thetaOf"], "lean_file": "HHL/Rotation.lean", "axiomatized": false,
+      "proof_sketch": "thetaOf c := 2 . Real.arcsin (1 / c)."
+    },
+    {
+      "id": "Thm-Psi5", "type": "theorem", "name": "Ancilla controlled rotation Psi5", "section": "II.D", "eq": "22",
+      "nl": "Rotating the ancilla by RY(theta(lambda~_j)) yields amplitude C/lambda~_j on |1>_a and sqrt(1 - C^2/lambda~_j^2) on |0>_a; with C <= min lambda~_j.",
+      "dependencies": ["Thm-QPE", "Lem-RY-zero", "Def-thetac"], "lean_decls": ["psi5", "ancilla_amplitude"], "lean_file": "HHL/Rotation.lean", "axiomatized": false,
+      "proof_sketch": "sin(theta/2) = sin(arcsin(1/lambda~)) = 1/lambda~ (since lambda~>=1), cos gives sqrt(1-1/lambda~^2); scale by C."
+    },
+    {
+      "id": "Lem-amplitude-bound", "type": "lemma", "name": "Validity of the rotation (C <= lambda~)", "section": "III.C", "eq": "after 42",
+      "nl": "The coefficients satisfy (1 - C^2/lambda~^2) + (C/lambda~)^2 = 1 and require C <= lambda~; choosing C = min lambda~ = 1 maximizes Pr(|1>).",
+      "dependencies": ["Thm-Psi5"], "lean_decls": ["ancilla_unit", "C_le_lambdaTilde"], "lean_file": "HHL/Rotation.lean", "axiomatized": false,
+      "proof_sketch": "Pythagorean identity; nonnegativity of the radicand forces C <= lambda~."
+    },
+    {
+      "id": "Def-Psi6", "type": "definition", "name": "Post-selection on ancilla |1> (Psi6)", "section": "II.D", "eq": "23",
+      "nl": "Conditioned on measuring the ancilla as |1>, the (renormalized) state is sum_j (b_j C / lambda~_j) |u_j>|lambda~_j>|1>.",
+      "dependencies": ["Thm-Psi5"], "lean_decls": ["postselectOne", "psi6"], "lean_file": "HHL/Algorithm.lean", "axiomatized": true,
+      "proof_sketch": "Projective measurement collapse + renormalization; the partial-measurement projector/renormalization is axiomatized as measureAncillaOne."
+    },
+    {
+      "id": "Thm-uncompute", "type": "theorem", "name": "Uncomputation (inverse QPE) disentangles registers", "section": "II.E", "eq": "24-28",
+      "nl": "Applying inverse QPE (QFT, inverse controlled rotations, Hadamards) uncomputes the clock register, disentangling it from the b-register and leaving Psi9 = |x>_b |0..0>_c |1>_a.",
+      "dependencies": ["Def-Psi6", "Lem-IQFT-inverse", "Thm-x-solution"], "lean_decls": ["inverseQPE", "psi9", "uncompute_disentangles"], "lean_file": "HHL/Algorithm.lean", "axiomatized": true,
+      "proof_sketch": "Inverse QPE reverses the encoding; clock returns to |0..0>; b-register amplitudes become b_j/lambda_j up to global C. The reversal identity is axiomatized as inverseQPE_inverts."
+    },
+    {
+      "id": "Thm-HHL-correctness", "type": "theorem", "name": "HHL correctness (MAIN)", "section": "II.E", "eq": "28",
+      "nl": "After the full HHL circuit and post-selection on ancilla = |1>, the b-register stores the normalized solution of the LSP: state_b is proportional to A^{-1} b = |x>. Concretely Psi9 = |x>_b |0..0>_c |1>_a (up to normalization 1 by Eq.7).",
+      "dependencies": ["Thm-uncompute", "Thm-x-solution", "Def-normalization"], "lean_decls": ["HHL_correct"], "lean_file": "HHL/Algorithm.lean", "axiomatized": false,
+      "proof_sketch": "Compose psi0..psi9; the b-register marginal equals the normalized eigenbasis solution. Built from the staged (partly axiomatized) lemmas; the top-level composition itself is proved."
+    },
+    {
+      "id": "Lem-unitary-norm", "type": "lemma", "name": "Circuit preserves norm", "section": "III.E", "eq": "after 66",
+      "nl": "Every HHL gate is unitary, hence Psi9 is a normalized vector (norm preserved through the circuit).",
+      "dependencies": ["Def-Gate"], "lean_decls": ["pipeline_norm_preserving"], "lean_file": "HHL/Algorithm.lean", "axiomatized": false,
+      "proof_sketch": "Composition of norm-preserving maps is norm-preserving; QuantumGate.preserves_norm chained."
+    },
+    {
+      "id": "Def-ex-data", "type": "definition", "name": "Example data A,b", "section": "III.A", "eq": "29,30",
+      "nl": "A = [[1,-1/3],[-1/3,1]], b = (0,1)^T, with n_b = 1.",
+      "dependencies": ["Def-LSP"], "lean_decls": ["exA", "exB", "exA_hermitian"], "lean_file": "HHL/Example.lean", "axiomatized": false,
+      "proof_sketch": "Concrete 2x2 / 2-vector; Hermitian by decide/entrywise."
+    },
+    {
+      "id": "Thm-ex-solution", "type": "theorem", "name": "Example solution x=(3/8,9/8)", "section": "III.A", "eq": "31",
+      "nl": "The LSP solution is x = (3/8, 9/8)^T; the probability ratio |x0|^2 : |x1|^2 = 1 : 9.",
+      "dependencies": ["Def-ex-data"], "lean_decls": ["exX", "exA_mulVec_exX", "ex_ratio"], "lean_file": "HHL/Example.lean", "axiomatized": false,
+      "proof_sketch": "Verify A x = b by norm_num/decide on rationals; ratio (3/8)^2/(9/8)^2 = 1/9."
+    },
+    {
+      "id": "Thm-ex-eigen", "type": "theorem", "name": "Example eigen-data", "section": "III.A", "eq": "after 30",
+      "nl": "Eigenvectors u0 = (-1,-1)/sqrt2 (lambda0 = 2/3), u1 = (-1,1)/sqrt2 (lambda1 = 4/3).",
+      "dependencies": ["Def-ex-data", "Def-Eigen"], "lean_decls": ["exU0", "exU1", "exA_eig0", "exA_eig1"], "lean_file": "HHL/Example.lean", "axiomatized": false,
+      "proof_sketch": "Check A u_i = lambda_i u_i entrywise with norm_num."
+    },
+    {
+      "id": "Thm-ex-encoding", "type": "theorem", "name": "Example encoding lambda~0=1, lambda~1=2", "section": "III.A", "eq": "after 34",
+      "nl": "With n=2 (N=4) and t = 3pi/4, lambda~_j = N lambda_j t / 2pi gives lambda~0 = 1, lambda~1 = 2 (|01>, |10>).",
+      "dependencies": ["Thm-ex-eigen", "Thm-QPE"], "lean_decls": ["exLambdaTilde0", "exLambdaTilde1"], "lean_file": "HHL/Example.lean", "axiomatized": false,
+      "proof_sketch": "Substitute t,N: (4 . (2/3) . 3pi/4)/(2pi) = 1; (4 . (4/3) . 3pi/4)/(2pi) = 2; norm_num with pi cancellation."
+    },
+    {
+      "id": "Thm-ex-Udiag", "type": "theorem", "name": "Example diagonalization and U matrices", "section": "III.B", "eq": "33,34,35,36,37",
+      "nl": "Adiag = V^T A V = diag(2/3,4/3); Udiag = diag(i,-1); U = (1/2)[[-1+i,1+i],[1+i,-1+i]]; U^2 = [[0,-1],[-1,0]].",
+      "dependencies": ["Thm-ex-eigen", "Def-Hamiltonian-Encoding"], "lean_decls": ["exV", "exAdiag", "exUdiag", "exU", "exU_sq"], "lean_file": "HHL/Example.lean", "axiomatized": false,
+      "proof_sketch": "Matrix products by norm_num/decide over C with explicit entries; e^{i lambda t} evaluated at the two eigenvalues."
+    },
+    {
+      "id": "Thm-ex-theta", "type": "theorem", "name": "Example rotation angles", "section": "III.C", "eq": "45,46",
+      "nl": "theta(01) = 2 arcsin(1) = pi and theta(10) = 2 arcsin(1/2) = pi/3.",
+      "dependencies": ["Def-thetac", "Thm-ex-encoding"], "lean_decls": ["ex_theta_01", "ex_theta_10"], "lean_file": "HHL/Example.lean", "axiomatized": false,
+      "proof_sketch": "Real.arcsin 1 = pi/2 and Real.arcsin (1/2) = pi/6 (Mathlib lemmas)."
+    },
+    {
+      "id": "Thm-ex-final", "type": "theorem", "name": "Example final state and 1:9 ratio", "section": "III.E", "eq": "67",
+      "nl": "After post-selection Psi9 ~ (1/2) sqrt(2/5) (|0> + 3|1>) |00>_c |1>_a; measuring the b-register gives |0>:|1> probability ratio 1:9.",
+      "dependencies": ["Thm-HHL-correctness", "Thm-ex-solution"], "lean_decls": ["exPsi9_bregister", "ex_measurement_ratio"], "lean_file": "HHL/Example.lean", "axiomatized": false,
+      "proof_sketch": "The b-register marginal equals normalized x = (3/8,9/8)/norm; |1|^2/|3|^2 inside (1,3) gives 1:9; matches Thm-ex-solution."
+    },
+    {
+      "id": "Def-Gaussian", "type": "definition", "name": "Gaussian elimination complexity", "section": "V-13", "eq": "V.89",
+      "nl": "Gaussian elimination solves A x = b in O(N^3) time (demonstrated on the 2x2 example).",
+      "dependencies": ["Def-LSP"], "lean_decls": ["gaussianCost"], "lean_file": "HHL/Classical.lean", "axiomatized": false,
+      "proof_sketch": "Cost model gaussianCost N := N^3 (asymptotic stand-in)."
+    },
+    {
+      "id": "Def-CGM", "type": "definition", "name": "Conjugate gradient complexity", "section": "V-14",
+      "nl": "Conjugate gradient (sparse) solves the LSP in O(N), the fastest classical method.",
+      "dependencies": ["Def-LSP"], "lean_decls": ["cgmCost"], "lean_file": "HHL/Classical.lean", "axiomatized": false,
+      "proof_sketch": "cgmCost N := N (asymptotic stand-in)."
+    },
+    {
+      "id": "Rem-speedup", "type": "remark", "name": "Exponential speedup of HHL", "section": "V-14",
+      "nl": "HHL runs in O(log N) for sparse, well-conditioned A, an exponential speedup over CGM's O(N).",
+      "dependencies": ["Def-CGM", "Def-Gaussian", "Thm-HHL-correctness"], "lean_decls": ["hhlCost", "hhl_exponential_speedup"], "lean_file": "HHL/Classical.lean", "axiomatized": false,
+      "proof_sketch": "hhlCost N := Nat.log2 N; prove hhlCost N <= cgmCost N for N>=1 and the gap grows (eventually strict)."
+    }
+  ]
+}

@@ -1,0 +1,372 @@
+\section{Inconsistent axioms, a vacuous theorem, and what they teach}
+\label{sec:inconsistency}
+
+Both of this development's \QSVT{} axioms turned out to be refutable. We report
+them together because the second is the more instructive: it was not wrong from
+the start, it was \emph{broken by the repair of the first}. Both are now
+theorems, so this section is a record of how they failed rather than a statement
+of what remains assumed.
+
+We then report a third failure of a different kind (\Cref{sec:vacuity}), found
+only after the axioms were discharged: a theorem that was true, carried an axiom
+in its trace, and asserted nothing. It is the one defect in this development
+that reading axiom traces could not have caught, because the trace was correct.
+
+\subsection{The first: \lean{qsp_characterization}}
+
+Our initial formulation read, in essence:
+\begin{lstlisting}
+axiom qsp_characterization (d : ℕ) (p : ℝ → ℝ)
+    (hbound : ∀ x : ℝ, |x| ≤ 1 → |p x| ≤ 1)
+    (hparity : ∀ x : ℝ, p (-x) = (-1) ^ d * p x) :
+    ∃ φs : List ℝ, φs.length = d ∧
+      ∀ x : ℝ, |x| ≤ 1 → (qspPoly φs x).re = p x
+\end{lstlisting}
+Its docstring described a statement about real \emph{polynomials} of bounded
+degree. The formal statement quantifies over an arbitrary function
+$\mathbb{R} \to \mathbb{R}$, and requires a phase list of length exactly $d$.
+
+Take $d = 0$. Then \lean{φs.length = 0} forces \lean{φs = []}, and
+\lean{qspSequence x [] = 1}, so \lean{qspPoly [] x} has real part $1$ for every
+$x$. The axiom therefore asserts $p(x) = 1$ for every admissible $p$. Take
+$p = 0$: the bound holds since $|0| \le 1$, and the parity condition holds since
+$0 = (-1)^0 \cdot 0$. We obtain $1 = 0$.
+
+Note that polynomiality would not have saved it: $p = 0$ \emph{is} a polynomial
+of degree $\le 0$. The two defects are independent --- the phase-count
+convention produces the contradiction, while the missing polynomiality
+hypothesis made the axiom claim realizability of arbitrary functions,
+discontinuous ones included.
+
+The repair constrains $p$ to a \lean{Polynomial ℝ} of \lean{natDegree ≤ d} and
+adopts the $d+1$ convention, giving \lean{qspSequence} a singleton case
+\lean{| [φ] => phaseOp φ}. At $d = 0$ the conclusion now permits
+\lean{φs = [φ]}, whose entry is $\cos\varphi$, so $p = 0$ is realized at
+$\varphi = \pi/2$ rather than refuting the statement. We proved the $d = 0$ and
+$d = 1$ cases outright, turning ``we removed the contradiction'' into ``the
+repaired statement is satisfiable where the old one failed''.
+
+\subsection{The second: \lean{qubitization_lifting}}
+\label{sec:qubit-inconsistent}
+
+The singleton case above changed a convention: a length-$k$ phase list now
+denotes $k-1$ queries. \lean{qsvtCircuit} was not updated, and still consumed
+one query per phase, so it denoted $k$. The axiom equates the two sides at the
+\emph{same} list --- hence at circuits of different depth.
+
+With $A = -1$, $\alpha = 1$, $U = -1$ --- a legitimate exact block-encoding ---
+and the phase list $[0]$: \lean{projPhase 0 Π} is the identity, so the circuit
+is $U$ with entry $-1$, while \lean{qspSequence σ [0] = phaseOp 0} has entry
+$1$. Hence $-1 = 1$, and $\sigma$ never enters. This is machine-checked; the
+derivation is preserved in \lean{UnsoundQubitization.lean}.
+
+\subsection{Three defects, and why patching failed twice}
+
+Fixing the convention alone is insufficient, and we verified this before
+recommending it: with the singleton case added, the list $[0,0]$ forces
+$\sigma = -1$ against the axiom's $0 \le \sigma$ bound. Three things were wrong.
+
+\begin{enumerate}
+  \item \textbf{Query convention}, as above.
+  \item \textbf{Wrong operator.} The circuit applied $U$ where
+    $\mathrm{walkOp}\,U = (2\Pi - I)U$ belongs. The scalar signal operator $W(x)$
+    is the restriction of the \emph{walk} operator to a Jordan block. With $U$ in
+    that slot and all phases zero the circuit is $U^k$, whose flag-$0$ diagonal
+    does not track $T_k(\sigma)$.
+  \item \textbf{Wrong bound.} $0 \le \sigma \le 1$ was too strong; the quantity
+    there is a signed diagonal entry of the walk operator. $|\sigma| \le 1$ is
+    correct and is exactly what \lean{W_unitary} and \lean{qsp_characterization}
+    consume --- the positivity was never used downstream, which in hindsight was
+    the clue.
+\end{enumerate}
+
+Even all three together were not enough. The list $[0,0]$ forces
+$\sigma_j = A_{jj}/\alpha$, and then $[0,0,0]$ demands that $T_2(\sigma_j)$ equal
+the flag-$0$ diagonal of $(\mathrm{walkOp}\,U)^2$ --- which is not a function of
+$A_{jj}/\alpha$. Two exact block-encodings of $A = 0$ split it:
+$U = \left(\begin{smallmatrix}0&1\\1&0\end{smallmatrix}\right)$ gives $-1 = T_2(0)$,
+while $U = \left(\begin{smallmatrix}0&1\\-1&0\end{smallmatrix}\right)$ gives $+1$.
+
+\subsection{The hypothesis that closes it}
+
+The Chebyshev recurrence needs $\mathrm{walkOp}\,U$ to satisfy
+$W^2 = 2aW - I$ --- trace $2a$, determinant $1$. That holds when $U$ is
+Hermitian, and we prove the underlying fact:
+\begin{lstlisting}
+theorem walkOp_conj_eq_conjTranspose (hP : IsProjector P) (hHerm : Uᴴ = U) :
+    reflection P * (reflection P * U) * reflection P = (reflection P * U)ᴴ
+\end{lstlisting}
+Both $R = 2P - I$ and $U$ are Hermitian involutions, so $R\,U$ is a product of
+two reflections and therefore acts as a \emph{rotation} on each invariant block.
+Hermiticity also forces $A_{jj}/\alpha$ real, which is required since $\sigma_j$
+is real while the circuit entry is a priori complex --- closing a second,
+independent attack using $A = i$.
+
+This is Low--Chuang's qubitization hypothesis, not a contrivance; any
+block-encoding can be made Hermitian with one ancilla. It is also a pleasing
+convergence: the Cayley--Hamilton identity that makes the walk operator a
+rotation is the same one that lets us prove \lean{chebT_achievable} with no
+axiom at all (\Cref{sec:cheb}).
+
+\subsection{The fifth defect: the statement was in the wrong basis}
+\label{sec:mixture}
+
+Hermiticity was still not enough, and the reason is the most interesting of the
+five. Every version to this point asserted something about the
+\emph{computational-basis} entry $\bigl(\mathrm{qsvtCircuit}\,U\,\varphi s\bigr)_{(0,j),(0,j)}$.
+That entry is not $p$ of anything. Expanding in the eigenbasis $\{v_k\}$ of the
+encoded block gives
+\[
+  \bigl(\mathrm{qsvtCircuit}\,U\,\varphi s\bigr)_{(0,j),(0,j)}
+  \;=\; \sum_k \lvert v_k(j)\rvert^2 \, p(\lambda_k) ,
+\]
+a \emph{mixture} over the whole spectrum. It collapses to $p(\lambda_j)$ exactly
+when the eigenvectors line up with the computational basis.
+
+The witness is \lean{Umix}, with $b = 3/5$, $s = 4/5$ so that every entry is
+rational:
+\[
+  B = \begin{pmatrix} 0 & 3/5 \\ 3/5 & 0\end{pmatrix},
+  \qquad
+  U = \begin{pmatrix} B & sI \\ sI & -B \end{pmatrix} .
+\]
+$U$ is Hermitian, unitary, and an exact block-encoding of $B$, so it satisfies
+every hypothesis the previous repair imposed. The eigenvalues of $B$ are
+$\pm 3/5$ with eigenvectors $(1,\pm 1)/\sqrt2$ --- at $45^\circ$ to the
+computational basis. The list $[0,0]$ forces $\sigma_0 = 0$, since the encoded
+entry there is $B_{00} = 0$. The list $[0,0,0]$ then demands
+$T_2(\sigma_0) = T_2(0) = -1$, while the true entry is
+$\tfrac12 T_2(3/5) + \tfrac12 T_2(-3/5) = -7/25$. This is
+\lean{mixture_refutes_entrywise_lifting}.
+
+\paragraph{Why two repairs missed it.}
+Every witness we had used to probe this axiom had $n = 1$. At $n = 1$ the
+encoded block is $1\times1$ and its eigenvector \emph{is} the computational basis
+vector, so the mixture has one term and the two bases agree identically. A basis
+error is invisible at $n=1$. Both earlier repairs passed their regressions for
+that reason, and would have continued to pass any number of further $n=1$ tests.
+
+\subsection{The restatement}
+\label{sec:restatement}
+
+The fix is to state the axiom where the theorem lives: at the singular vectors.
+Writing $\mathrm{svtEntry}$ for the Rayleigh quotient of the circuit's encoded
+block at the $j$-th eigenvector of $B$,
+\begin{lstlisting}
+axiom qubitization_lifting (α : ℝ) (A : Matrix (Fin n) (Fin n) ℂ)
+    (U : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ) (hbe : IsBlockEncoding α A U)
+    (hHerm : Uᴴ = U) (φs : List ℝ) (j : Fin n) :
+    svtEntry (flagBlock_isHermitian hHerm) (qsvtCircuit U φs) j
+      = qspPoly φs ((flagBlock_isHermitian hHerm).eigenvalues j)
+\end{lstlisting}
+Two things left the trust boundary in the process, and both had been hiding
+there since the beginning.
+
+First, \textbf{the existential is gone.} \lean{hHerm} forces the encoded block to
+be Hermitian (\lean{flagBlock_isHermitian}), so its spectrum is real, signed, and
+\emph{defined}. The old $\exists\,\sigma s$ let the axiom nominate its own
+witness, which is precisely how it absorbed four successive errors: a statement
+that may choose the objects it quantifies over can be repaired indefinitely
+without ever becoming true. There is now nothing left to choose. Note also that
+this resolves the sign puzzle of \Cref{rem:sigma-not-singular} --- the quantity
+is signed because it is an \emph{eigenvalue} of a Hermitian block, and singular
+values are its absolute values.
+
+Second, \textbf{the bound became a theorem.} $\lvert\lambda_j\rvert \le 1$ is
+\lean{abs_eigenvalues_flagBlock_le_one}, proved by evaluating
+$I - B^{H}B \succeq 0$ at $B$'s own eigenvector. It was previously an assumed
+field of the axiom.
+
+\subsection{From restatement to proof}
+\label{sec:qubit-proved}
+
+Once the statement was in the right basis and had no existential left, it became
+provable, and \Cref{sec:proof} gives the proof. The pivot is a second look at
+which pair of projectors Jordan's lemma should be applied to.
+
+The bridge of \Cref{sec:bridge} used the pair $(\Pi, U^{H}\Pi U)$, whose Jordan
+operator is $B^{H}B$. That pair is \emph{sign-blind}: its Rayleigh quotient at
+$v_j$ is $\lambda_j^2$, unchanged under $\lambda_j \mapsto -\lambda_j$. We record
+this as \lean{gram_is_sign_blind}, because it converts
+\Cref{rem:sigma-not-singular} from ``here is a counterexample'' into ``no
+argument routed through this pair can determine the sign, however much theory is
+built on it''.
+
+The hypothesis $U^{H} = U$ supplies a better pair. Together with unitarity it
+gives $U^2 = I$, so $U$ is \emph{itself} a reflection, and the walk operator
+$\mathrm{walkOp}\,U = R_\Pi U$ is a product of two reflections in the sense
+Jordan's lemma wants. The projector belonging to the second is
+$P_U = (I+U)/2$, and the Jordan operator of $(\Pi, P_U)$ has flag-$0$ block
+$(I+B)/2$ --- \emph{affine} in $B$ where the other was quadratic, so
+$\lambda_j = 2\langle v_j, \cdot\, v_j\rangle - 1$ recovers the sign
+(\lean{plusProj_recovers_sign}).
+
+\subsection{Status, stated carefully}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Version & Status \\
+\midrule
+Original & inconsistent (machine-checked \lean{False}) \\
++ singleton, \lean{walkOp}, $|\sigma| \le 1$ & still refutable \\
++ \lean{Uᴴ = U} & still refutable ($n = 2$, \lean{Umix}) \\
++ eigenbasis statement, no $\exists$ & \textbf{proved} (\Cref{sec:proof}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The axiom was wrong five times, four of them at our own hands. It is now a
+theorem, with axiom trace \coreaxioms{} and nothing else, so the question of
+whether some further attack succeeds no longer arises.
+
+We want to be precise about what that does and does not settle, because the final
+statement is not the original one. It carries a hypothesis the first version
+lacked ($U^{H} = U$), and it speaks of matrix elements at singular vectors rather
+than of computational-basis entries. Both changes were forced by refutations, and
+both narrow the claim. What we have is a true theorem in place of a false one,
+not a proof of what we first wrote down --- and the distance between those is
+exactly the content of the four failures above.
+
+Both directions of the Hermiticity question are machine-checked.
+\lean{Jordan.walkOp_conj_eq_conjTranspose} shows that with $U^{H} = U$ the walk
+operator is a product of two reflections, hence a rotation. In the other
+direction, \lean{UnsoundQubitization} constructs the witness explicitly: the
+block-encoding is built as $U = R\cdot S$, a product of two reflections, so that
+$\mathrm{walkOp}\,U = R(RS) = S$ collapses by \lean{reflection_involutive} and
+only $S^2 = 1$ needs computing. \lean{Urot_blockEncoding} certifies it encodes
+$A = 0$, and \lean{hHerm_is_necessary} states the contradiction numerically:
+the flag-$0$ diagonal of $(\mathrm{walkOp}\,U)^2$ is $1$, while $T_2(0) = -1$.
+Every one of these carries an axiom trace of exactly \coreaxioms{}.
+
+\subsection{The sixth defect: a true theorem that claimed nothing}
+\label{sec:vacuity}
+
+The five failures above were all detected the same way: state the axiom, attack
+it, derive \lean{False}. That method presupposes the statement says something.
+The last defect we found does not yield to it.
+
+After the final axiom became a theorem, \lean{qsvt_matrix_inversion} --- the
+result recovering \HHL{} from \QSVT{} --- read, in its conclusion:
+
+\begin{lstlisting}
+∃ (d : ℕ) (φs : List ℝ) (p : ℝ → ℝ), φs.length = d + 1 ∧
+  IsSVT p (flagBlock_isHermitian hHerm) (qsvtCircuit U φs)
+\end{lstlisting}
+
+\noindent
+and its proof began by destructuring \lean{inverse_poly_exists} into five
+components, binding the fifth --- the clause asserting $|p(x) - 1/(\kappa x)|
+\le \epsilon$ on the domain --- to \lean{\_happrox}, and discarding it. Nothing
+downstream related $p$ to inversion. The polynomial was existentially quantified
+in the conclusion, so the statement was satisfied by $p = 0$ at $d = 0$: a
+constant-zero circuit that inverts nothing.
+
+\lean{weak_inversion_statement_needs_no_axiom} is that old conclusion, verbatim,
+proved with the zero polynomial. Its axiom trace is exactly \coreaxioms{}. The
+axiom the theorem advertised was not required by the theorem.
+
+What makes this instructive is that \lean{\#print axioms} reported the situation
+\emph{accurately} throughout. \lean{qsvt_matrix_inversion} did depend on
+\lean{inverse_poly_exists}, because the proof invoked it. An axiom trace records
+what a proof used. It cannot report what a statement requires, and the gap
+between those is unbounded: any theorem can be given a proof that calls an axiom
+it does not need. Traces are a lower bound on assumptions, never an upper bound
+on content.
+
+This matters here more than it would elsewhere. The methodology of this paper,
+and its central claim to auditability, rests on \lean{Verify.lean} and the
+traces it prints. We had been reading those traces as a summary of the trust
+boundary. For the four theorems whose statements are tight they are exactly
+that. For a statement weak enough to be provable without its own hypothesis,
+they are decoration --- and a reader auditing the artifact by the method we
+recommend would have seen an axiom listed against a theorem and concluded, as we
+did, that the theorem needed it.
+
+The repair pushes $\kappa$ and $\epsilon$ into the conclusion. The clause that
+now does the work mentions no $p$ at all:
+
+\begin{lstlisting}
+∀ j, 1 / κ ≤ eigenvalues j → eigenvalues j ≤ 1 →
+  |(svtEntry (flagBlock_isHermitian hHerm)
+      (qsvtCircuit U φs) j).re
+    - inverseTarget κ (eigenvalues j)| ≤ ε
+\end{lstlisting}
+
+\noindent
+It constrains the circuit entry directly, so an existential over $p$ has nothing
+to narrow. \lean{zero_poly_fails_inverse_approx} confirms the clause has
+content: at $x = 1/\kappa$ the target is exactly $1$, so $p = 0$ misses by $1$
+and fails for any $\epsilon < 1$. With the repair, \lean{inverse_poly_exists} is
+load-bearing for the first time.
+
+We note that the sibling result \lean{algorithm_realizable} was never affected,
+and the reason is the positional heuristic of \Cref{sec:lesson} applied to a
+conclusion rather than a hypothesis. It takes the polynomial as a
+\emph{parameter}, so its statement quantifies over every admissible $p$ and
+cannot select a convenient one. Same file, same layer, written the same week;
+the position predicted which one was vacuous.
+
+\subsection{The generalizable lessons}
+\label{sec:lesson}
+
+\paragraph{Position matters.}
+An under-constrained type in \emph{universal} position (a hypothesis the axiom
+quantifies over) is a soundness risk: it strengthens the claim, and the claim
+may become false. The identical weakness in \emph{existential} position (a
+witness the axiom produces) yields only a weak theorem. In
+\lean{qsp_characterization} the loose $p$ sat universally, which is why it was
+dangerous; the same imprecision in \lean{inverse_poly_exists} was merely
+useless. Enumerating an axiom's universally quantified arguments and asking
+whether each type is as tight as the prose costs minutes.
+
+\paragraph{A repair is an edit, and edits introduce bugs.}
+The second inconsistency did not exist until we fixed the first. Changing a
+convention in one definition silently invalidated a statement that consumed it,
+and the regression we added at the time (\lean{Unsound.lean}) guarded the axiom
+that had been repaired --- not its consumers. A regression test should cover
+everything downstream of the convention being changed, not just the statement
+being rewritten. We now keep \lean{rfl}-level guards on both conventions
+themselves, which fail immediately if either is reverted.
+
+\paragraph{A witness must be large enough to distinguish what is being claimed.}
+Defect five survived two repairs because every witness we built had $n = 1$, and
+at $n = 1$ the claim under test --- that a computational-basis entry equals $p$
+of a single eigenvalue --- is true for the degenerate reason that there is only
+one eigenvector and it is the basis vector. The tests were not weak, they were
+\emph{blind}: no amount of further $n=1$ probing could have found it. When an
+axiom's content is a claim about a basis, a decomposition, or a choice of
+representation, the smallest witness is almost never the smallest \emph{useful}
+witness. We would now ask, before trusting a counterexample search, which
+distinctions the witness class is capable of registering at all.
+
+\paragraph{Prefer axioms that cannot choose their own witnesses.}
+The single change that most improved this axiom was not any of the four
+mathematical corrections; it was deleting the $\exists\,\sigma s$. While the
+axiom could nominate the objects it quantified over, each refutation could be
+answered by constraining the witness a little further, and the statement stayed
+formally repairable while remaining false. Once $\sigma_j$ became
+$\lambda_j(\mathrm{flagBlock}\,U)$ --- a function of data the caller supplies ---
+that move was unavailable. This is the existential-position observation above
+read in reverse: a loose existential is not a soundness risk, but it \emph{is} a
+soundness \emph{concealer}, because it lets a false statement survive contact
+with counterexamples. Where a witness is in fact determined, saying so costs
+nothing and removes the hiding place.
+
+\paragraph{Audit statements, not only traces.}
+The four lessons above are about writing statements. This one is about checking
+them, and it is the lesson we learned last and most uncomfortably. Every
+auditing move this paper recommends --- \lean{\#print axioms} on the capstone
+theorems, a \lean{Verify.lean} that a reader can run --- inspects \emph{proofs}.
+None of them inspects whether a statement is strong enough to be worth proving.
+A theorem can be true, carry an honest axiom trace, and assert nothing, and no
+amount of trace-reading will reveal it (\Cref{sec:vacuity}).
+
+The check that does work is cheap and adversarial: take the statement and try to
+prove it a \emph{different, easier} way. If a degenerate witness discharges it,
+the statement is too weak, whatever its trace says. We found the vacuity by
+asking whether the zero polynomial would do, and it took one file and a few
+minutes --- far less than any of the five refutations. We recommend running it
+against every existentially quantified conclusion in an artifact, and we note
+that we did not think to do so until an axiom count of zero made us look at what
+the remaining axiom was actually for.

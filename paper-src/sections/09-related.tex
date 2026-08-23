@@ -1,0 +1,48 @@
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Verified quantum programs.}
+SQIR and its optimizer VOQC~\cite{SQIR2021} formalize quantum circuits in Coq
+and verify circuit transformations; the same line produced an end-to-end
+certified implementation of Shor's algorithm~\cite{SQIRShor2023}. CoqQ~\cite{CoqQ2023}
+builds a foundational program logic for quantum programs on top of
+MathComp-Analysis. Relative to both, our scope is narrower --- two algorithms
+rather than a language and toolchain --- and our emphasis is different: we treat
+the trust boundary itself as the object of study, and report what auditing it
+turned up.
+
+One consequence of that survey deserves recording. We had believed the
+$4/\pi^2$ success-probability bound for phase estimation to be an available
+contribution; it is not. It was proved in Coq within the SQIR line, by
+essentially the route we had planned. We mention this because the negative
+result cost us a prior-art check that we should have run before the proof, not
+after.
+
+\paragraph{Quantum libraries in Lean.}
+Lean-QuantumAlg~\cite{LeanQuantumAlg} provides registers, gates, circuits and a
+phase-estimation development in \Lean{}. We build \lean{HHL-Port} against it,
+and in doing so supply two pieces it lacks: a route from a controlled-power
+ladder to the phase-estimation state (\lean{HHLPort.Ladder}) and qubit-addressing
+machinery (\lean{HHLPort.BitPerm}). We also note, as recorded in
+\Cref{sec:costmodel}, that its \lean{Circuit.abstract} yields a circuit whose
+matrix is the identity, which makes cost statements about it vacuous --- an
+observation we then had to apply to our own code.
+
+\paragraph{Formalization at the boundary of correctness and cost.}
+Most verified-quantum work proves circuits correct; comparatively little
+connects a verified circuit to a verified resource count. \Cref{sec:costmodel}
+argues that the connection is precisely where faithfulness bugs hide, since a
+count can be a true theorem about the wrong object. We are not aware of prior
+work that isolates this failure mode explicitly, though the underlying
+discipline --- denote your syntax before you reason about it --- is standard in
+verified compilation.
+
+\paragraph{Autoformalization tooling.}
+There is an active line of work on machine-assisted formalization and on
+cataloguing its failure modes~\cite{AutoformalizationReport2026}. Our own
+experience with such tooling is reported in \Cref{app:artifact}: on a fixed
+five-statement benchmark with a fixed model and project, three runs scored
+$5/5$, $5/5$ and $0/5$. The run with the \emph{smaller} attempt budget was among
+the successes. We draw the methodological conclusion that single-run success
+rates for these tools are not meaningful without a run count and a spread, and
+we report ours accordingly.

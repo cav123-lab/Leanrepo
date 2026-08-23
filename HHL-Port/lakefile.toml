@@ -1,0 +1,11 @@
+name = "HHLPort"
+defaultTargets = ["HHLPort"]
+
+# Lean-QuantumAlg brings Mathlib and CSLib transitively.
+[[require]]
+name = "QuantumAlg"
+git = "https://github.com/QudeLeap/Lean-QuantumAlg.git"
+rev = "main"
+
+[[lean_lib]]
+name = "HHLPort"

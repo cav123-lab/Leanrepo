@@ -1,0 +1,52 @@
+\section{Background}
+\label{sec:background}
+
+\subsection{Lean and the trust boundary}
+
+\Lean{}~\cite{Lean4} is a dependently typed proof assistant whose kernel accepts
+only three axioms beyond its type theory: \coreaxioms{}. Everything else in
+\Mathlib{}~\cite{Mathlib2020} is derived. This gives a sharp and mechanically
+checkable notion of trust: the command \lean{\#print axioms foo} reports every
+axiom \lean{foo} transitively depends on, so a development can be audited by
+asking what its capstone theorems rest on rather than by reading them.
+
+We use this as the organizing discipline of the paper. Whenever we say a result
+is \emph{proved}, we mean its axiom trace is exactly the three foundational
+axioms. Whenever we say it is \emph{assumed}, there is a named \lean{axiom} in
+the trace and we identify it. The distinction is not rhetorical: an axiom
+reachable through a definition does not appear in the import graph, so reading
+imports is not a substitute for the trace.
+
+\subsection{HHL}
+
+Given Hermitian $A$ with spectral decomposition $A = \sum_j \lambda_j
+\ket{u_j}\bra{u_j}$ and a state $\ket{b} = \sum_j \beta_j \ket{u_j}$, \HHL{}
+produces a state proportional to $\sum_j \beta_j \lambda_j^{-1} \ket{u_j}$,
+which is $A^{-1}\ket{b}$ up to normalization~\cite{HHL2009}. The mechanism is
+phase estimation followed by a controlled rotation and post-selection.
+
+The algorithm is famous as much for its conditions as for its speedup: the
+output is a quantum state rather than a vector of numbers, $A$ must be
+well-conditioned and sparse or otherwise efficiently simulable, and $\ket{b}$
+must be preparable~\cite{Aaronson2015}. A formalization is a good place to make
+those conditions explicit, since each becomes a hypothesis that must be
+discharged or carried.
+
+\subsection{QSP, qubitization and QSVT}
+
+A \emph{block encoding} of $A$ with subnormalization $\alpha$ is a unitary $U$
+whose top-left block is $A/\alpha$. Quantum signal processing interleaves a
+fixed signal operator with tunable single-qubit phase rotations; the resulting
+$2\times 2$ product has, in its top-left entry, a polynomial in the signal
+parameter whose coefficients are controlled by the phases~\cite{LowChuang2017}.
+Qubitization shows that a block encoding decomposes into invariant
+two-dimensional subspaces indexed by the singular values of $A$, on each of
+which the circuit acts exactly as scalar \QSP{}~\cite{LowChuang2019}. \QSVT{}
+assembles these: choosing a phase sequence applies a chosen polynomial to every
+singular value simultaneously~\cite{GSLW2019}.
+
+The framework's reach --- search, Hamiltonian simulation, matrix inversion and
+more are instances --- rests on a single characterization theorem stating which
+polynomials are achievable. That theorem is where our formalization's trust
+boundary sits, and \Cref{sec:inconsistency} is about what happened when we
+stated it carelessly.

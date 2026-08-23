@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 664" width="940" height="664" font-family="DejaVu Sans">
+  <style>
+    .bg{fill:#fbfbfd}
+    .ttl{font-size:19px;font-weight:700;fill:#111}
+    .sub{font-size:11.5px;fill:#555}
+    .sec{font-size:13px;font-weight:600;fill:#111}
+    .lab{font-size:10.5px;fill:#333}
+    .mono{font-size:10.5px;font-family:DejaVu Sans Mono;fill:#222}
+    .tiny{font-size:9px;font-family:DejaVu Sans Mono;fill:#666}
+    .wire{stroke:#9aa0a6;stroke-width:1.4}
+    .note{font-size:10.5px;fill:#666}
+    .pv{fill:#e8f5e9;stroke:#2e7d32;stroke-width:1.6}
+    .ax{fill:#fdecea;stroke:#c62828;stroke-width:1.6;stroke-dasharray:2 3}
+    .pvt{font-size:10.5px;fill:#1b5e20;font-weight:600}
+    .axt{font-size:10.5px;fill:#a01818;font-weight:600}
+    .ph{fill:#e3f2fd;stroke:#1565c0;stroke-width:1.5}
+    .qu{fill:#ede7f6;stroke:#5e35b1;stroke-width:1.5}
+    .pht{font-size:9px;font-family:DejaVu Sans Mono;fill:#0d47a1;font-weight:700}
+    .qut{font-size:11px;font-family:DejaVu Sans Mono;fill:#4527a0;font-weight:700}
+    .qus{font-size:8.5px;font-family:DejaVu Sans Mono;fill:#5e35b1}
+  </style>
+  <rect class="bg" x="0" y="0" width="940" height="664"/>
+
+  <text class="ttl" x="26" y="30">QSVT — one circuit, and what is actually proved about it</text>
+  <text class="sub" x="26" y="49">Shape and counts per QSVT/GateSemantics.lean (qspGates, denote_qspGates, qspGates_length).</text>
+
+  <!-- KEY -->
+  <rect x="26" y="62" width="888" height="52" rx="5" fill="#fff" stroke="#ddd" stroke-width="1"/>
+
+  <rect class="qu" x="40" y="72" width="16" height="16" rx="3"/>
+  <text class="lab" x="64" y="84">purple = query U (block-encoding of A/α)</text>
+  <text class="tiny" x="64" y="100">the oracle — this is what query complexity counts</text>
+
+  <rect class="ph" x="340" y="72" width="16" height="16" rx="3"/>
+  <text class="lab" x="364" y="84">blue = phase e^{iφ(2Π−I)} on the flag</text>
+  <text class="tiny" x="364" y="100">the tunable knob — φ⃗ selects the polynomial</text>
+
+  <rect class="pv" x="650" y="72" width="14" height="12" rx="2"/><text class="lab" x="670" y="82">green = proved</text>
+  <rect class="ax" x="650" y="92" width="14" height="12" rx="2"/><text class="lab" x="670" y="102">red dotted = axiom</text>
+
+  <text class="sec" x="26" y="138">① The circuit — d + 1 phases, d queries.  It begins and ends on a phase.</text>
+
+  <!-- wires -->
+  <line class="wire" x1="120" y1="176" x2="700" y2="176"/>
+  <line class="wire" x1="120" y1="214" x2="700" y2="214"/>
+  <text class="mono" x="26" y="180">|0⟩ flag</text>
+  <text class="mono" x="26" y="218">|ψ⟩ system</text>
+
+  <rect class="ph" x="128" y="160" width="82" height="32" rx="4"/>
+  <text class="pht" x="134" y="180">e^{iφ₀(2Π−I)}</text>
+
+  <rect class="qu" x="222" y="160" width="52" height="70" rx="4"/>
+  <text class="qut" x="243" y="190">U</text>
+  <text class="qus" x="228" y="208">A/α</text>
+
+  <rect class="ph" x="286" y="160" width="82" height="32" rx="4"/>
+  <text class="pht" x="292" y="180">e^{iφ₁(2Π−I)}</text>
+
+  <rect class="qu" x="380" y="160" width="52" height="70" rx="4"/>
+  <text class="qut" x="397" y="190">U†</text>
+  <text class="qus" x="384" y="208">A†/α</text>
+
+  <text class="mono" x="444" y="182">· · ·</text>
+  <text class="mono" x="444" y="220">· · ·</text>
+
+  <rect class="qu" x="486" y="160" width="52" height="70" rx="4"/>
+  <text class="qut" x="507" y="190">U</text>
+  <text class="qus" x="492" y="208">A/α</text>
+
+  <rect class="ph" x="550" y="160" width="84" height="32" rx="4"/>
+  <text class="pht" x="556" y="180">e^{iφ_d(2Π−I)}</text>
+
+  <text class="tiny" x="132" y="246">phase 0</text>
+  <text class="tiny" x="226" y="246">query 1</text>
+  <text class="tiny" x="490" y="246">query d</text>
+  <text class="tiny" x="552" y="246">phase d — no query follows it</text>
+
+  <text class="tiny" x="26" y="262">Π = |0⟩⟨0|flag ⊗ I  ·  2Π − I flips sign off the encoded block  ·  alternating U, U† is the qubitized walk</text>
+
+  <!-- output -->
+  <rect class="pv" x="712" y="156" width="202" height="76" rx="5"/>
+  <text class="pvt" x="726" y="176">Output — flag-|0⟩ block</text>
+  <text class="note" x="726" y="194">qspPoly φ⃗ applied to every</text>
+  <text class="note" x="726" y="210">singular value σⱼ of A/α</text>
+  <text class="note" x="726" y="226">qsvtCircuit_isBlockEncoding</text>
+
+  <!-- semantics link -->
+  <rect x="26" y="276" width="888" height="42" rx="5" fill="#eef7ee" stroke="#2e7d32" stroke-width="1.4"/>
+  <text class="pvt" x="42" y="295">denote_qspGates : denote (qspGates query phase φ⃗) = qspSequence x φ⃗   ·   qspGates_length : |gates| + 1 = 2·|φ⃗|</text>
+  <text class="note" x="42" y="311">The counted gate list is proved to BE the circuit — so its count counts something.  This is the fix for the Circuit.abstract defect.</text>
+
+  <!-- trust boundary -->
+  <text class="sec" x="26" y="350">② Trust boundary of the main theorem</text>
+
+  <rect class="pv" x="26" y="362" width="290" height="88" rx="5"/>
+  <text class="pvt" x="42" y="384">qsp_characterization — PROVED</text>
+  <text class="note" x="42" y="402">Which polynomials are achievable at all.</text>
+  <text class="note" x="42" y="418">Completion by Fejér–Riesz on the circle;</text>
+  <text class="note" x="42" y="434">phases by peeling.  Was an axiom, twice wrong.</text>
+
+  <rect class="pv" x="334" y="362" width="290" height="88" rx="5"/>
+  <text class="pvt" x="350" y="384">qubitization_lifting — PROVED</text>
+  <text class="note" x="350" y="402">The circuit acts on each eigenvalue of the</text>
+  <text class="note" x="350" y="418">encoded block as scalar QSP acts on a number.</text>
+  <text class="note" x="350" y="434">Hermitian U.  Five defects en route.</text>
+
+  <rect class="ax" x="642" y="362" width="272" height="88" rx="5"/>
+  <text class="axt" x="658" y="384">inverse_poly_exists — AXIOM</text>
+  <text class="note" x="658" y="402">The only axiom left on any QSVT result.</text>
+  <text class="note" x="658" y="418">Approximation of 1/x, deg O(κ log(κ/ε)).</text>
+  <text class="note" x="658" y="434">Used only by qsvt_matrix_inversion.</text>
+
+  <text class="sec" x="26" y="484">③ What qsvt_theorem actually says</text>
+  <rect x="26" y="496" width="888" height="52" rx="5" fill="#eef7ee" stroke="#2e7d32" stroke-width="1.4"/>
+  <text class="note" x="42" y="517">qsvt_theorem depends on propext, Classical.choice, Quot.sound — and nothing else.  Both lemmas above are theorems.</text>
+  <text class="note" x="42" y="535">Scope: Hermitian block encodings; action stated at eigenvectors of the encoded block, not at computational-basis entries.</text>
+
+  <text class="sec" x="26" y="580">④ Correction history</text>
+  <rect x="26" y="590" width="888" height="58" rx="5" fill="#f3f6ff" stroke="#3f51b5" stroke-width="1.3"/>
+  <text class="note" x="42" y="609">qsp_characterization was INCONSISTENT (quantified over arbitrary p : ℝ → ℝ; phase count one short) — at d = 0 it gave 1 = 0.</text>
+  <text class="note" x="42" y="624">Repaired: p : Polynomial ℝ with natDegree ≤ d, phase list length d + 1.  Earlier diagrams said "repeat d times" — one query high.</text>
+  <text class="note" x="42" y="639">qsvt_matrix_inversion was VACUOUS: its axiom trace named inverse_poly_exists, but the statement was satisfied by p = 0.</text>
+</svg>

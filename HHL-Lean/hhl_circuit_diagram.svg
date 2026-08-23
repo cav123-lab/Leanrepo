@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 560" width="940" height="560" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+  <style>
+    .bg{fill:#fbfbfd}
+    .ttl{font-size:19px;font-weight:700;fill:#111}
+    .sub{font-size:11.5px;fill:#555}
+    .sec{font-size:13px;font-weight:600;fill:#111}
+    .lab{font-size:11px;fill:#333}
+    .mono{font-size:10.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;fill:#333}
+    .wire{stroke:#9aa0a6;stroke-width:1.4}
+    .note{font-size:10.5px;fill:#666}
+    .pv{fill:#e8f5e9;stroke:#2e7d32;stroke-width:1.6}
+    .as{fill:#fff8e1;stroke:#f9a825;stroke-width:1.6;stroke-dasharray:5 3}
+    .ax{fill:#fdecea;stroke:#c62828;stroke-width:1.6;stroke-dasharray:2 3}
+    .pvt{font-size:10.5px;fill:#1b5e20;font-weight:600}
+    .ast{font-size:10.5px;fill:#8d6e00;font-weight:600}
+  </style>
+  <rect class="bg" x="0" y="0" width="940" height="560"/>
+
+  <text class="ttl" x="26" y="30">HHL — what is proved, and what is still assumed</text>
+  <text class="sub" x="26" y="49">Green = proved · Amber dashed = assumed hypothesis · Red dotted = axiom.  Status as of the correctness audit.</text>
+
+  <!-- legend -->
+  <rect class="pv" x="640" y="20" width="14" height="12" rx="2"/><text class="lab" x="660" y="30">proved</text>
+  <rect class="as" x="722" y="20" width="14" height="12" rx="2"/><text class="lab" x="742" y="30">assumed</text>
+  <rect class="ax" x="820" y="20" width="14" height="12" rx="2"/><text class="lab" x="840" y="30">axiom</text>
+
+  <text class="sec" x="26" y="84">① The pipeline — exact-encoding case only (see scope note)</text>
+
+  <!-- wires -->
+  <line class="wire" x1="120" y1="126" x2="880" y2="126"/>
+  <line class="wire" x1="120" y1="166" x2="880" y2="166"/>
+  <line class="wire" x1="120" y1="206" x2="880" y2="206"/>
+  <text class="mono" x="26" y="130">|b⟩  system</text>
+  <text class="mono" x="26" y="170">|0⟩  clock</text>
+  <text class="mono" x="26" y="210">|0⟩  ancilla</text>
+
+  <!-- stage 1: encode b -->
+  <rect class="as" x="126" y="110" width="84" height="32" rx="4"/>
+  <text class="ast" x="140" y="130">encode b</text>
+  <text class="note" x="130" y="156">assumed</text>
+
+  <!-- stage 2: QPE (proved) -->
+  <rect class="pv" x="232" y="110" width="196" height="72" rx="4"/>
+  <text class="pvt" x="250" y="134">QPE:  H⊗ᵗ → ctrl-Uᵏ → QFT†</text>
+  <text class="note" x="250" y="152">qpe_forward_exact — PROVED</text>
+  <text class="note" x="250" y="168">clock ← λ̃ⱼ exactly</text>
+
+  <!-- stage 3: rotation -->
+  <rect class="pv" x="450" y="190" width="150" height="32" rx="4"/>
+  <text class="pvt" x="464" y="210">rotOp λ̃  (∝ 1/λ)</text>
+  <text class="note" x="454" y="236">unitary, PROVED</text>
+  <line class="wire" x1="525" y1="166" x2="525" y2="190" stroke-dasharray="3 2"/>
+
+  <!-- stage 4: post-select -->
+  <rect class="as" x="622" y="190" width="112" height="32" rx="4"/>
+  <text class="ast" x="636" y="210">post-select |1⟩</text>
+  <text class="note" x="626" y="236">still inside hC</text>
+
+  <!-- stage 5: uncompute -->
+  <rect class="pv" x="756" y="110" width="118" height="52" rx="4"/>
+  <text class="pvt" x="770" y="132">inverse QPE</text>
+  <text class="note" x="770" y="150">uncomputation</text>
+  <text class="note" x="770" y="176">PROVED (unitarity)</text>
+
+  <text class="mono" x="884" y="130">|x⟩</text>
+
+  <!-- results -->
+  <text class="sec" x="26" y="288">② What the capstone establishes</text>
+  <rect class="pv" x="26" y="300" width="404" height="70" rx="5"/>
+  <text class="pvt" x="42" y="322">HHL_correct — zero domain axioms</text>
+  <text class="note" x="42" y="340">b-register holds x/‖x‖, the normalized solution of Ax = b.</text>
+  <text class="note" x="42" y="356">Clock scale c = 2ᵐt/2π cancels because it does not depend on j.</text>
+
+  <rect class="as" x="450" y="300" width="464" height="70" rx="5"/>
+  <text class="ast" x="466" y="322">hC — the one remaining hypothesis</text>
+  <text class="note" x="466" y="340">Assumes a circuit carrying Ψ₉ to Ψ₆. Phase estimation is no longer part of</text>
+  <text class="note" x="466" y="356">this: what remains is the rotation's clock-conditioning and post-selection.</text>
+
+  <!-- scope -->
+  <text class="sec" x="26" y="404">③ Scope — this is the exact-encoding case</text>
+  <rect x="26" y="416" width="888" height="60" rx="5" fill="#f3f6ff" stroke="#3f51b5" stroke-width="1.4"/>
+  <text class="note" x="42" y="438">HHLData.henc requires every scaled eigenvalue λ̃ⱼ = 2ᵐλⱼt/2π to be exactly representable as a clock integer.</text>
+  <text class="note" x="42" y="455">Drop it and the QFT† output is only *peaked* at λ̃ⱼ: Ψ₆ gains a sum over outcomes, the rotation is conditioned on the</text>
+  <text class="note" x="42" y="472">measured k (amplitude 1/k, not 1/λⱼ), and the conclusion becomes ‖x/‖x‖ − out‖ ≤ ε.  That analysis is NOT covered.</text>
+
+  <!-- remaining axioms -->
+  <text class="sec" x="26" y="508">④ The six surviving axioms are all off the correctness path</text>
+  <text class="note" x="26" y="528">qft_exact_synthesis · cliffordT_synthesis · trotter_error_bound · 3 × SurfaceCode — these gate the COST model only.</text>
+  <text class="note" x="26" y="545">HHL_correct itself depends on nothing but propext, Classical.choice, Quot.sound.</text>
+</svg>
