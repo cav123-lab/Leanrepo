@@ -351,10 +351,9 @@ import QSVT
    `qubitization_lifting`, or any `[QSVT-AXIOM]` name appears in these
    traces, something has regressed.
 
-   `qsvt_matrix_inversion` is the exception and should still carry
-   `inverse_poly_exists` — that is the polynomial-approximation axiom
-   for 1/x, a genuinely separate assumption which nothing above
-   discharges. -/
+   `qsvt_matrix_inversion` is no longer an exception: `inverse_poly_exists`
+   became a theorem too (section 38), so it should ALSO report the
+   standard 3. Every capstone in this file is now axiom-free. -/
 #print axioms QSVT.qsp_characterization
 #print axioms QSVT.qsvt_theorem
 #print axioms QSVT.chebT_qsvt_realizable
@@ -649,9 +648,11 @@ import QSVT
    `zero_poly_fails_inverse_approx` shows the repaired clause has
    content: at x = 1/κ the target is exactly 1, so p = 0 misses by 1.
 
-   The repaired `qsvt_matrix_inversion` should STILL report
-   `inverse_poly_exists` — now genuinely, because its final clause
-   constrains the circuit entry rather than an existential `p`.
+   At the time of the repair `qsvt_matrix_inversion` genuinely depended
+   on `inverse_poly_exists`, because its final clause constrains the
+   circuit entry rather than an existential `p`. That axiom has since
+   been discharged (section 38), so the trace is now the standard 3 —
+   but the dependency was real in between, which is the point.
 
    LESSON, and it generalizes: an axiom appearing in a trace proves
    the proof used it, NOT that the statement requires it. The trace is
@@ -661,3 +662,38 @@ import QSVT
 #print axioms QSVT.weak_inversion_statement_needs_no_axiom
 #print axioms QSVT.zero_poly_fails_inverse_approx
 #print axioms QSVT.qsvt_matrix_inversion
+
+/- ── 38. The last two application axioms, discharged ───────────────
+   `inverse_poly_exists` and `jacobi_anger_poly` are now theorems, and
+   the reason is a finding rather than an achievement.
+
+   Both docstrings described sharp approximation-theory results — the
+   Childs–Kothari–Somma degree bound O(κ log(κ/ε)) for 1/x, and the
+   Bessel/Jacobi–Anger bound O(t + log(1/ε)/log log(1/ε)) for e^{ixt}.
+   NEITHER STATEMENT ASKS FOR A DEGREE BOUND. In both, `d` is
+   bare-existentially quantified and tied to neither parameter. So both
+   are Weierstrass-type claims, and plain Stone–Weierstrass discharges
+   them.
+
+   `exists_parity_poly_near` is the shared argument: approximate, then
+   symmetrise to fix the parity, then rescale to restore |p| ≤ 1.
+   Inversion is that lemma at parity 1, simulation at parity 0. The
+   only extra ingredient is `clampedInv`, needed solely because 1/(κx)
+   blows up near zero; cos is already bounded, so simulation needs no
+   analogue.
+
+   WHAT THIS DOES NOT ESTABLISH: the degree bounds. Query counts in
+   `ResourceEstimate` — `inversionDegree`, and the additive-vs-
+   multiplicative contrast between simulation and inversion — are
+   asserted by definition, with no proved link to the `d` these
+   theorems produce. Removing an axiom is not the same as grounding the
+   claim its docstring made. Expect standard 3 throughout. -/
+#print axioms QSVT.exists_parity_poly_near
+#print axioms QSVT.clampedInv_eq_target
+#print axioms QSVT.abs_clampedInv_le_one
+#print axioms QSVT.inverse_poly_exists_proof
+#print axioms QSVT.jacobi_anger_poly_proof
+#print axioms QSVT.inverse_poly_exists
+#print axioms QSVT.jacobi_anger_poly
+#print axioms QSVT.qsvt_hamiltonian_simulation
+#print axioms QSVT.zero_poly_fails_jacobi_anger

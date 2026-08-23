@@ -17,6 +17,7 @@
   proved outright, with no axiom.
 -/
 import QSVT.Theorem
+import QSVT.InversePoly
 
 open scoped ComplexConjugate BigOperators Matrix
 open Matrix
@@ -27,30 +28,24 @@ variable {n : ℕ}
 
 /-! ## 1. Matrix inversion — recovering HHL -/
 
-/-- The condition number's role: on the spectrum `[1/κ, 1]` we must approximate
-    `1/x`, which is exactly where the `κ` in every HHL/QSVT cost bound comes
-    from — `1/x` gets steep near `0`, so higher `κ` needs higher degree. -/
-noncomputable def inverseTarget (κ : ℝ) (x : ℝ) : ℝ := 1 / (κ * x)
+/-- **Polynomial approximation of `1/x`** — formerly `[QSVT-AXIOM]`, now a
+    theorem (`InversePoly.inverse_poly_exists_proof`).
 
-/-- **[QSVT-AXIOM] Polynomial approximation of `1/x`.**
-    There is an odd polynomial of degree `O(κ log(κ/ε))` that is `ε`-close to
-    `1/(κx)` on the domain `[1/κ, 1]` and bounded by 1 on `[−1,1]`
-    (GSLW Cor 69; Childs–Kothari–Somma). The construction truncates a Chebyshev
-    expansion of `1/x`; the error bound is a classical approximation-theory
-    estimate that Mathlib does not have, so it is flagged.
-
-    **Strengthened**: the witness is now required to *be* a polynomial of degree
-    `≤ d`, not merely a function. The previous version promised only
-    `∃ p : ℝ → ℝ`, which is weaker than intended (and so was sound — see
-    `CORRECTNESS_AUDIT.md` §0 on why the same under-constraint was *fatal* in
-    `qsp_characterization`, which quantifies universally). It is also useless
-    downstream, since `qsvt_theorem` now needs the polynomiality. -/
-axiom inverse_poly_exists (κ ε : ℝ) (hκ : 1 ≤ κ) (hε : 0 < ε) :
+    **Read the statement, not this docstring, for what is established.** The
+    version of this docstring that stood while it was an axiom described the
+    Childs–Kothari–Somma construction and its degree bound `O(κ log(κ/ε))`
+    (GSLW Cor 69). The formal statement asks for no such bound: `d` is
+    bare-existentially quantified and tied to neither `κ` nor `ε`. So what is
+    proved is a Weierstrass-type claim, and the degree bound remains
+    **unestablished** — see `ResourceEstimate.inversionDegree`, which asserts it
+    as a definition with no proved connection to the `d` produced here. -/
+theorem inverse_poly_exists (κ ε : ℝ) (hκ : 1 ≤ κ) (hε : 0 < ε) :
     ∃ (d : ℕ) (p : ℝ → ℝ),
       (∃ q : Polynomial ℝ, q.natDegree ≤ d ∧ ∀ x : ℝ, p x = q.eval x) ∧
       (∀ x : ℝ, |x| ≤ 1 → |p x| ≤ 1) ∧
       (∀ x : ℝ, p (-x) = (-1) ^ d * p x) ∧
-      (∀ x : ℝ, 1 / κ ≤ x → x ≤ 1 → |p x - inverseTarget κ x| ≤ ε)
+      (∀ x : ℝ, 1 / κ ≤ x → x ≤ 1 → |p x - inverseTarget κ x| ≤ ε) :=
+  inverse_poly_exists_proof κ ε hκ hε
 
 /-- **QSVT solves linear systems** — the HHL result, obtained by feeding the
     inverse polynomial to `qsvt_theorem`. The circuit is a block-encoding of
@@ -143,25 +138,70 @@ theorem solution_unique (A : Matrix (Fin n) (Fin n) ℂ) (hA : IsUnit A.det)
 
 /-! ## 2. Hamiltonian simulation -/
 
-/-- **[QSVT-AXIOM] Jacobi–Anger expansion.** `e^{ixt}` is approximated to error
-    `ε` by a degree-`O(t + log(1/ε)/log log(1/ε))` polynomial, via the Bessel
-    expansion `e^{ixt} = Σ i^k J_k(t) T_k(x)`. Mathlib has no Bessel functions,
-    so the truncation bound is flagged.
+/-- **Jacobi–Anger expansion** — formerly `[QSVT-AXIOM]`, now a theorem
+    (`InversePoly.jacobi_anger_poly_proof`).
 
-    Note the contrast with matrix inversion: degree is *additive* in `t` here,
-    which is why Hamiltonian simulation is near-optimal while HHL pays `κ`.
+    **The same caveat as `inverse_poly_exists` applies, and for the same
+    reason.** The literature result is a degree bound of
+    `O(t + log(1/ε)/log log(1/ε))` via the Bessel expansion
+    `e^{ixt} = Σ i^k J_k(t) T_k(x)`; the formal statement below asks only that
+    *some* degree work, so it is proved by Weierstrass and the degree bound is
+    **not** established. The contrast the cost model draws — degree additive in
+    `t` here versus multiplicative in `κ` for inversion — is therefore an
+    assertion of `ResourceEstimate`, not a consequence of this theorem.
 
     AUDIT NOTE — an earlier version asserted only boundedness and parity, which
     is **vacuously true** (`p = 0`, `d = 0` satisfies it) and said nothing about
     `e^{ixt}`. The approximation clause below is the actual content: the
     polynomial must track `cos(xt)` — the even/real half of `e^{ixt}`, which is
     exactly what the Jacobi–Anger expansion in even Chebyshev polynomials gives. -/
-axiom jacobi_anger_poly (t ε : ℝ) (hε : 0 < ε) :
+theorem jacobi_anger_poly (t ε : ℝ) (hε : 0 < ε) :
     ∃ (d : ℕ) (p : ℝ → ℝ),
       (∃ q : Polynomial ℝ, q.natDegree ≤ d ∧ ∀ x : ℝ, p x = q.eval x) ∧
       (∀ x : ℝ, |x| ≤ 1 → |p x| ≤ 1) ∧
       (∀ x : ℝ, p (-x) = (-1) ^ d * p x) ∧
-      (∀ x : ℝ, |x| ≤ 1 → |p x - Real.cos (x * t)| ≤ ε)
+      (∀ x : ℝ, |x| ≤ 1 → |p x - Real.cos (x * t)| ≤ ε) :=
+  jacobi_anger_poly_proof t ε hε
+
+/-- **QSVT simulates Hamiltonian dynamics.**
+
+    Feeding the Jacobi–Anger polynomial to `qsvt_theorem`: the circuit's entry at
+    each eigenvalue `λ` of the encoded block is `ε`-close to `cos(λt)`.
+
+    Written in the repaired shape of `qsvt_matrix_inversion`: the final clause
+    mentions no `p`, so an existential over `p` cannot satisfy it vacuously.
+    Before this theorem existed, `jacobi_anger_poly` had **no consumer at all** —
+    an axiom in the count that nothing depended on.
+
+    Unlike inversion, no domain hypothesis is needed. `IsSVT.bounds` already
+    gives `|λ| ≤ 1` at every eigenvalue, which is exactly the hypothesis the
+    Jacobi–Anger approximation carries, so the bound holds at every `j`. -/
+theorem qsvt_hamiltonian_simulation (t ε : ℝ) (hε : 0 < ε)
+    (α : ℝ) (A : Matrix (Fin n) (Fin n) ℂ)
+    (U : Matrix (Fin 2 × Fin n) (Fin 2 × Fin n) ℂ) (hbe : IsBlockEncoding α A U)
+    (hHerm : U.conjTranspose = U) :
+    ∃ (d : ℕ) (φs : List ℝ) (p : ℝ → ℝ), φs.length = d + 1 ∧
+      IsSVT p (flagBlock_isHermitian hHerm) (qsvtCircuit U φs) ∧
+      (∀ x : ℝ, |x| ≤ 1 → |p x - Real.cos (x * t)| ≤ ε) ∧
+      (∀ j : Fin n,
+        |(svtEntry (flagBlock_isHermitian hHerm) (qsvtCircuit U φs) j).re
+          - Real.cos ((flagBlock_isHermitian hHerm).eigenvalues j * t)| ≤ ε) := by
+  obtain ⟨d, p, hpoly, hbound, hparity, happrox⟩ := jacobi_anger_poly t ε hε
+  obtain ⟨φs, hlen, hsvt⟩ :=
+    qsvt_theorem d p hpoly hbound hparity α A U hbe hHerm
+  refine ⟨d, φs, p, hlen, hsvt, happrox, fun j => ?_⟩
+  rw [hsvt.action j]
+  exact happrox _ (hsvt.bounds j)
+
+/-- **The simulation clause is not vacuous.** At `t = 0` the target is
+    `cos 0 = 1`, so `p = 0` misses by `1`. -/
+theorem zero_poly_fails_jacobi_anger (ε : ℝ) (hε : ε < 1) :
+    ¬ (∀ x : ℝ, |x| ≤ 1 → |(0 : ℝ) - Real.cos (x * 0)| ≤ ε) := by
+  intro h
+  have hval := h 0 (by norm_num)
+  rw [mul_zero, Real.cos_zero] at hval
+  rw [show (0 : ℝ) - 1 = -1 by ring, abs_neg, abs_one] at hval
+  linarith
 
 /-! ## 3. Amplitude amplification and search -/
 

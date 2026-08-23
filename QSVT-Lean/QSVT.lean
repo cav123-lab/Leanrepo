@@ -104,3 +104,4 @@ import QSVT.ChebyshevAux
 import QSVT.EvenPart
 import QSVT.ChebFit
 import QSVT.Completion
+import QSVT.InversePoly
