@@ -12,20 +12,29 @@ Library & Toolchain & Modules & Lines & Thms & Axioms \\
 \midrule
 \lean{HHL-Lean} & \Lean{} v4.15.0, \Mathlib{} v4.15.0 & 27 & 4{,}827 & 256 & 6 \\
 \lean{HHL-Port} & \Lean{} v4.31.0, Lean-QuantumAlg    & 16 & 2{,}245 &  86 & 0 \\
-\lean{QSVT-Lean} & \Lean{} v4.15.0, \Mathlib{} v4.15.0 & 39 & 8{,}479 & 410 & 5 \\
+\lean{QSVT-Lean} & \Lean{} v4.15.0, \Mathlib{} v4.15.0 & 47 & 8{,}998 & 437 & 5 \\
 \midrule
-Total & & 82 & 15{,}551 & 752 & 11 \\
+Total & & 90 & 16{,}070 & 779 & 11 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 Counts are over modules reachable from each library root by \lean{import},
-which excludes \lean{Verify.lean} and the deliberate control described below;
-\emph{Thms} counts top-level \lean{theorem} and \lean{lemma} declarations, and
-\emph{Axioms} counts top-level \lean{axiom} declarations. We state the
-convention because the numbers are otherwise not reproducible: counting
-unreachable files as well would add twelve modules and roughly 1{,}300 lines to
-\lean{QSVT-Lean}, none of which the compiler checks as part of the library.
+computed as the \emph{transitive} closure and excluding \lean{Verify.lean} and
+the deliberate control described below; \emph{Thms} counts top-level
+\lean{theorem} and \lean{lemma} declarations, and \emph{Axioms} counts top-level
+\lean{axiom} declarations. Lines are newline counts, matching \lean{wc -l}.
+
+The word \emph{transitive} is doing real work, and we get it wrong easily. An
+earlier version of this table reported 39 modules and 8{,}479 lines for
+\lean{QSVT-Lean} because the count walked only the root's direct imports. Eight
+modules --- among them \lean{NonnegRoot}, \lean{PosQuad}, \lean{ExtractReal} and
+\lean{ExtractComplex}, which carry the sum-of-squares development of
+\Cref{sec:mathlib} --- are reached only through intermediate files, and were
+silently omitted from a table whose stated convention already said
+``reachable''. The compiler was building them the whole time. Only the
+\emph{measurement} skipped them, which is the failure mode of
+\Cref{sec:costmodel} appearing in the artifact description itself.
 
 Each builds with \lean{lake exe cache get} followed by \lean{lake build}. We
 recommend \lean{lake build --log-level=error}, which suppresses \Mathlib{}

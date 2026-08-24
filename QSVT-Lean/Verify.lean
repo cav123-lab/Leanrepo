@@ -613,7 +613,7 @@ import QSVT
    Expect standard 3 ONLY, throughout. -/
 #print axioms QSVT.natDegree_T_le
 #print axioms QSVT.natDegree_U_le
-#print axioms QSVT.degree_U_lt
+#print axioms QSVT.natDegree_U_le_pred
 #print axioms QSVT.coeff_T_eq_zero
 #print axioms QSVT.coeff_U_eq_zero
 #print axioms QSVT.oddCoeffZero_of_even_fun

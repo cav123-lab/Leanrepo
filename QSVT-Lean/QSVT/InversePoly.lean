@@ -111,14 +111,9 @@ theorem parityPart_eval (m : ℕ) (q : Polynomial ℝ) (x : ℝ) :
     eval_neg, eval_X]
   ring
 
-theorem parityPart_natDegree_le (m : ℕ) (q : Polynomial ℝ) :
-    (parityPart m q).natDegree ≤ q.natDegree := by
-  refine le_trans (natDegree_C_mul_le _ _) ?_
-  refine le_trans (natDegree_add_le _ _) ?_
-  refine max_le le_rfl ?_
-  refine le_trans (natDegree_C_mul_le _ _) ?_
-  refine le_trans (natDegree_comp_le) ?_
-  simp
+-- `parityPart_natDegree_le` was here and was deleted: `exists_parity_poly_near`
+-- bounds the degree of `p` against `r.natDegree` directly, so the bound against
+-- `q.natDegree` was never consumed.
 
 theorem sq_neg_one (m : ℕ) : ((-1 : ℝ) ^ m) * ((-1 : ℝ) ^ m) = 1 := by
   rw [← pow_add, ← two_mul, pow_mul]; norm_num

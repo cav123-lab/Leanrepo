@@ -115,10 +115,11 @@ theorem natDegree_T_le_natAbs (n : ℤ) : (T ℝ n).natDegree ≤ n.natAbs := by
   rw [← T_natAbs]
   exact natDegree_T_le n.natAbs
 
-/-- The sharp `U` degree bound, in strict `degree` form: `deg (U n) < |n+1|`.
+/-- The sharp `U` degree bound: from `|n+1| = k+1`, `deg (U n) ≤ k`.
 
-    At `n = −1` this reads `degree 0 = ⊥ < 0`, which is true and is exactly the
-    case that makes `Q = 0` legal at `d = 0`.
+    This is the form `ChebFit` actually consumes. At `n = −1` the hypothesis is
+    unsatisfiable and the case is handled separately by `U (−1) = 0`, which is
+    what makes `Q = 0` legal at `d = 0`.
 
     The negative branch shifts by `−k−2`, not `−(k−1)−2`: `U_neg_sub_two` is
     `U (−m−2) = −U m`, so from `n + 1 = −(k+1)` the index to feed it is `m = k`.
@@ -132,19 +133,20 @@ theorem natDegree_U_le_pred {n : ℤ} {k : ℕ} (hk : (n + 1).natAbs = k + 1) :
     rw [hne, U_neg_sub_two, natDegree_neg]
     exact natDegree_U_le k
 
-theorem degree_U_lt (n : ℤ) : (U ℝ n).degree < ((n + 1).natAbs : ℕ) := by
-  rcases eq_or_ne (n + 1) 0 with h | h
-  · have hn : n = -1 := by omega
-    rw [hn]; simp
-  · have hpos : 0 < (n + 1).natAbs := Int.natAbs_pos.mpr h
-    obtain ⟨k, hk⟩ : ∃ k : ℕ, (n + 1).natAbs = k + 1 := ⟨(n + 1).natAbs - 1, by omega⟩
-    rw [hk]
-    exact lt_of_le_of_lt (natDegree_le_iff_degree_le.mp (natDegree_U_le_pred hk))
-      (by exact_mod_cast Nat.lt_succ_self k)
+/-! ### A note on two lemmas that are NOT here
 
-/-- `deg (T n) ≤ |n|`, in `degree` form. -/
-theorem degree_T_le (n : ℤ) : (T ℝ n).degree ≤ (n.natAbs : ℕ) :=
-  natDegree_le_iff_degree_le.mp (natDegree_T_le_natAbs n)
+    Earlier versions of this file also carried `degree_U_lt`, a strict bound in
+    `degree` form, and `degree_T_le`, its `T` counterpart. Both are true and both
+    were deleted, because nothing used them: `degree_chebB_lt` and
+    `degree_chebA_le` in `ChebFit` are proved from the `natDegree` forms above,
+    since `natDegree_sum_le_of_forall_le` needs `natDegree` and not `degree`.
+
+    The docstring on `degree_U_lt` claimed the strict form "lands directly on
+    `QSPPair.degQ`". It does not — `degree_chebB_lt` reconstructs strictness by
+    hand from `natDegree_U_le_pred`. That claim was written from the plan rather
+    than from the code, which is the defect this development calls
+    docstring-versus-statement, committed inside the file that supplies the
+    lemmas for the theorem that names it. -/
 
 /-! ### Parity, natural index -/
 
