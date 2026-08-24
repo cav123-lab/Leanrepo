@@ -2,11 +2,12 @@
 \label{sec:conclusion}
 
 We set out to formalize \HHL{} and \QSVT{} in \Lean{}, and we have: roughly
-$10{,}200$ lines across three libraries, $482$ theorems and lemmas, with a
+$15{,}500$ lines across three libraries, $752$ theorems and lemmas, with a
 correctness theorem for \HHL{} resting on nothing but \Lean{}'s three
-foundational axioms in the exact-encoding regime, and a \QSVT{} development whose
-circuit is proved unitary and block-encoding-preserving and whose remaining
-assumptions are two named, precisely stated axioms.
+foundational axioms in the exact-encoding regime, and a \QSVT{} development on
+the same footing --- circuit unitary and block-encoding-preserving, qubitization
+lifting and \QSP{} characterization both proved, and no axiom remaining on any
+correctness path.
 
 The part we did not expect is how much of the value came from the auditing
 rather than from the proving. A formalization that merely compiles tells you
@@ -14,18 +15,32 @@ little; the same development interrogated with \lean{\#print axioms}, with an
 eye to whether each universally quantified type is as tight as its docstring
 claims, told us that our central \QSP{} axiom was inconsistent and that our
 resource layer was counting an object unconnected to the circuit. Neither defect
-was visible from the fact that everything built. Both would have survived into a
-paper that reported only what was proved.
+was visible from the fact that everything built.
+
+What we did not expect twice is that the same instrument has a blind spot, and
+that we would find it only by removing the last assumption. An axiom trace
+answers ``what does this proof rest on'' exactly. It cannot tell you that a
+statement is too weak to be worth proving --- our linear-solver theorem named an
+axiom it did not need and was satisfied by the zero polynomial --- and it cannot
+tell you that an axiom's docstring promises more than the axiom says, which is
+why two assumptions we had sized as an approximation-theory project fell to
+Stone--Weierstrass in an afternoon, leaving the query counts they were written
+to justify still unproved. Both defects survived every audit that read traces,
+because in both cases the traces were correct.
 
 If there is one transferable recommendation, it is the positional heuristic of
 \Cref{sec:lesson}: under-constrained types in universal position are soundness
 risks, the same weakness in existential position is not, and enumerating the
-axioms of a development to check that asymmetry costs minutes. The second
-recommendation is duller and equally load-bearing --- every quantitative claim
-should be tied by a proved equality to the object it counts, because an axiom
-trace cannot detect a true theorem about the wrong thing.
+axioms of a development to check that asymmetry costs minutes. The second is
+duller and equally load-bearing --- every quantitative claim should be tied by a
+proved equality to the object it counts, at every link of the chain and for the
+parameters as well as the objects, because an axiom trace cannot detect a true
+theorem about the wrong thing. The third we would now put alongside them: before
+believing an assumption, try to prove it the cheap way, because if the cheap
+proof works then the statement was weaker than its name and everything
+downstream has been reading the name.
 
 The obvious next steps are to close \lean{hC} by reordering the pipeline, to
-retire the superseded gate-count definition, and to continue the Fej\'er--Riesz
-development toward discharging \lean{qsp_characterization} outright. We would
-rather state those as open than as forthcoming.
+retire the superseded gate-count definition, and to establish the degree bounds
+themselves --- the one place where this development still asserts a quantity it
+has not proved. We would rather state those as open than as forthcoming.

@@ -86,6 +86,37 @@ import closure; the check takes seconds and we would run it on any development
 before believing its claims. All fourteen have since been added to their library
 roots, and all compile.
 
+\subsection{The chain is longer than the repair}
+\label{sec:costchain}
+
+We should be precise about how much of the cost model the repair above
+establishes, because it is one joint of a chain and we initially wrote as though
+it were the chain.
+
+A query-count claim for matrix inversion passes through three links. The gate
+list must denote the circuit; that is \lean{denote_qspGates}, and it is proved.
+The number of gates must follow from the number of phases; that is
+\lean{qspGates_length}, also proved, and the phase count is $d+1$ by
+\lean{qsp_characterization}. Then the degree $d$ must be the one the cost
+formula names --- and \emph{that link does not exist}.
+\lean{inversionDegree} is defined outright as
+$\lceil\kappa\log_2(\kappa/\epsilon)\rceil$, with nothing relating it to the $d$
+that \lean{inverse_poly_exists} produces (\Cref{sec:degreegap}). The same holds
+for Hamiltonian simulation and \lean{jacobi_anger_poly}.
+
+So the repair moved the break rather than closing it. Before, the counted object
+was unrelated to the circuit; now the count is a genuine count of the circuit,
+but the parameter it is evaluated at is unrelated to the polynomial the
+algorithm actually uses. A reader is entitled to the gate-count-per-degree
+claims of this section and not to the $\kappa\log(\kappa/\epsilon)$ headline.
+
+We record this because of how it was found. It did not surface from the audit of
+this section; it surfaced from discharging an axiom two sections away, which
+forced us to read a statement we had been taking on the authority of its
+docstring. The rule this section ends with is the right rule. We had simply not
+run it on our own degree layer, having applied it once at the joint where we
+found a defect and assumed the rest of the chain was sound.
+
 \subsection{What we take from this}
 
 Faithfulness bugs and soundness bugs need different instruments. The axiom trace
@@ -95,3 +126,10 @@ than requiring every quantitative claim to be connected, by a proved equality,
 to the object it quantifies --- and then checking that the connection theorem
 itself is not vacuous. A cost model with no denotation theorem should be read as
 decoration until proved otherwise.
+
+Two amendments, both learned after we first wrote that paragraph. Apply the rule
+to \emph{every} link in a cost chain, not to the one where a defect was found:
+ours had two breaks, we fixed the visible one, and the second survived three
+further audits. And apply it to the parameters as well as to the objects --- a
+count can be a faithful count of the right circuit and still be evaluated at a
+degree nothing proves the algorithm attains.

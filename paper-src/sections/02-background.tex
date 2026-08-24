@@ -17,6 +17,16 @@ the trace and we identify it. The distinction is not rhetorical: an axiom
 reachable through a definition does not appear in the import graph, so reading
 imports is not a substitute for the trace.
 
+We should say at the outset what this discipline does \emph{not} give, since two
+of our own defects fell in the gap. A trace records what a proof used. It cannot
+report that a statement is too weak to be worth proving --- a theorem can name
+an axiom in its trace and still be satisfied by a degenerate witness
+(\Cref{sec:vacuity}) --- and it cannot report that an axiom's docstring claims
+more than the axiom states (\Cref{sec:degreegap}). In both cases the trace is
+accurate and the reader is misled anyway. We keep the discipline because it is
+mechanically checkable and it caught what it can catch; we report its blind spot
+because we walked into it after trusting it for the length of a project.
+
 \subsection{HHL}
 
 Given Hermitian $A$ with spectral decomposition $A = \sum_j \lambda_j

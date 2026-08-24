@@ -35,14 +35,20 @@ The primary contribution is the two formalizations themselves, described in
 \Cref{sec:hhl} and \Cref{sec:qsvt}. We state precisely what each proves. For
 \HHL{}, a correctness theorem whose only axiom dependencies are \Lean{}'s
 foundational \coreaxioms{} --- but which holds in an \emph{exact-encoding}
-regime we make explicit rather than bury. For \QSVT{}, a circuit that is proved
-unitary and proved to preserve block encodings, whose main theorem is an honest
-substitution over two named axioms that we do not pretend to have discharged.
+regime we make explicit rather than bury. For \QSVT{}, the theorem itself, on
+the same trust boundary, for Hermitian block encodings: the circuit is proved
+unitary and block-encoding-preserving, the qubitization lifting and the \QSP{}
+characterization are both proved, and so are the polynomial-existence statements
+the applications rest on. Reaching that required proving three results
+\Mathlib{} lacks --- Jordan's lemma, the Fej\'er--Riesz factorization with a
+real-coefficient refinement, and degree and parity lemmas for the Chebyshev
+families.
 
 \paragraph{What came out of building them.}
 Both developments were written to be audited: every claim carries an
 \lean{\#print axioms} trace, and the trust boundary is a first-class artifact
-rather than an afterthought. That discipline produced three secondary results.
+rather than an afterthought. That discipline produced three secondary results,
+and then exposed its own limits twice.
 
 First, and most consequentially, \emph{both} of the \QSVT{} axioms were
 refutable. The \QSP{} characterization lemma promised, in its docstring, a
@@ -52,13 +58,15 @@ the two come apart and \lean{False} follows. Repairing it required changing a
 convention --- and that change silently invalidated the qubitization axiom,
 which consumed the convention and was not updated. The second inconsistency
 therefore did not exist until we fixed the first. Two further rounds were needed
-before no refutation remained. \Cref{sec:inconsistency} gives both derivations,
-the repairs, and two transferable lessons: that an under-constrained type in
-\emph{universal} position is a soundness risk whereas the identical weakness in
+before no refutation remained --- five versions in all, four of the defects
+introduced by our own repairs. \Cref{sec:inconsistency} gives the derivations,
+the repairs, and five transferable lessons, of which two are cheap enough to
+run on any development: that an under-constrained type in \emph{universal}
+position is a soundness risk whereas the identical weakness in
 \emph{existential} position yields only a weak theorem, and that a soundness
 repair is an edit like any other, whose regression test must cover the consumers
-of what it changed. Both are cheap to check and both are what we would look for
-first in someone else's development.
+of what it changed. Both axioms are now theorems, so that section is a record of
+how they failed rather than a statement of what remains assumed.
 
 Second, the resource-estimation layer contained a gap of a different kind
 (\Cref{sec:costmodel}): gate-count theorems that counted a syntactic object with
@@ -66,16 +74,36 @@ no proved relationship to the circuit whose cost they purported to describe.
 The counts were correct and meaningless. We repair this by proving the counted
 gate list denotes the \QSP{} sequence.
 
-Third, discharging part of the \QSP{} obligation required a general fact about
-nonnegative real polynomials that \Mathlib{} did not have. We prove it and
-contribute it upstream (\Cref{sec:mathlib}).
+Third, discharging the \QSP{} obligation required general facts about real
+polynomials that \Mathlib{} does not have --- that a globally nonnegative
+polynomial is a sum of two squares, the Fej\'er--Riesz factorization, and
+degree and parity for the Chebyshev families (\Cref{sec:mathlib}). The
+sum-of-squares result is self-contained and we offer it upstream.
+
+Then, after the last axiom fell, two defects appeared that the auditing
+discipline above could not have caught. The linear-solver theorem named an axiom
+in its trace, accurately, while its statement did not require it --- it was
+satisfied by the zero polynomial, and we prove that it is
+(\Cref{sec:vacuity}). And the two application axioms carried docstrings
+promising degree bounds their statements never asked for, which is why
+elementary methods discharged them and why the query counts remain unproved
+(\Cref{sec:degreegap}). An axiom trace reports what a proof used; it is silent
+on whether the statement was worth proving, and silent on whether the prose
+above it is accurate.
 
 \paragraph{What we do not claim.}
-We have not proved \QSVT{}. We have proved that \QSVT{} follows from two
-lemmas which, jointly, are the mathematical content of the theorem; both remain
-axioms, and \Cref{sec:limitations} is candid about the distance still to travel.
-Likewise the \HHL{} result covers the exact-encoding case, and the approximate
-analysis --- where phase estimation only concentrates near each eigenvalue and
-the conclusion becomes a bound rather than an equation --- is not covered. We
-regard stating these boundaries sharply as part of the contribution rather than
-a caveat on it.
+The \QSVT{} theorem we prove requires a Hermitian block encoding and speaks of
+matrix elements at eigenvectors of the encoded block rather than
+computational-basis entries. Both narrowings were forced by refutations
+(\Cref{sec:inconsistency}), and a reader wanting the non-Hermitian case must
+symmetrize first, which we do not formalize.
+
+We also do not claim the query counts. The degree bounds that the resource
+estimates are built on --- $O(\kappa\log(\kappa/\epsilon))$ for inversion and
+its additive counterpart for simulation --- are asserted by definition in the
+cost layer, with no proved link to the degrees the theorems actually produce
+(\Cref{sec:costchain}). Likewise the \HHL{} result covers the exact-encoding
+case, and the approximate analysis --- where phase estimation only concentrates
+near each eigenvalue and the conclusion becomes a bound rather than an equation
+--- is not covered. We regard stating these boundaries sharply as part of the
+contribution rather than a caveat on it.
